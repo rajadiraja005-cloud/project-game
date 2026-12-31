@@ -1,0 +1,1395 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Kapten Bima: Penjelajah Angkasa 2D Pixel</title>
+<style>
+  html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:#050514}
+  *{box-sizing:border-box;user-select:none}
+  body{color:#fff;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
+  #game-container{position:relative;width:100vw;height:100vh;overflow:hidden;background:#050514}
+  canvas{width:100%!important;height:100%!important;display:block}
+  #hud{position:absolute;top:14px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:clamp(12px,1.5vw,17px);text-shadow:0 0 8px #00f0ff;pointer-events:none;z-index:5;flex-wrap:wrap;gap:8px}
+  .badge{background:rgba(18,10,46,.85);border:1px solid #ff00aa;padding:6px 14px;border-radius:20px;box-shadow:0 0 10px #ff00aa66;display:flex;align-items:center;gap:6px;white-space:nowrap}
+  .badge.cyan{border-color:#00f0ff;box-shadow:0 0 10px #00f0ff66}
+  #hud-hearts{display:inline-flex;align-items:center;gap:2px;vertical-align:middle;flex-wrap:nowrap}
+  .hud-heart{width:clamp(16px,1.55vw,22px);height:clamp(16px,1.55vw,22px);object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 4px rgba(255,20,20,.8));transition:opacity .15s,filter .15s}
+  .hud-heart.empty{opacity:.24;filter:grayscale(1) brightness(.55)}
+  #progress-wrap{position:absolute;top:56px;left:50%;transform:translateX(-50%);width:46%;height:15px;background:rgba(10,8,35,.85);border:1px solid #7b2cbf;border-radius:10px;overflow:hidden;z-index:5;box-shadow:0 0 10px #7b2cbf88}
+  #progress-bar{width:0%;height:100%;background:linear-gradient(90deg,#00f0ff,#39ff14,#ff00aa);box-shadow:0 0 12px #00f0ff;transition:width .12s linear}
+  #progress-label{position:absolute;top:76px;left:50%;transform:translateX(-50%);font-size:clamp(11px,1.2vw,13px);font-weight:bold;color:#00f0ff;text-shadow:0 0 6px #000;z-index:5}
+  #model-status{position:absolute;top:82px;left:18px;background:rgba(10,25,20,.82);border:1px solid #39ff14;color:#39ff14;font-size:clamp(11px,1.2vw,14px);font-weight:bold;padding:5px 12px;border-radius:12px;z-index:5;box-shadow:0 0 8px #39ff1466}
+  #btn-pause-hud{position:absolute;top:78px;right:18px;width:125px;height:52px;z-index:6;cursor:pointer;display:none}
+  #edu-bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(15,10,45,.88);border:1px solid #00f0ff88;padding:7px 18px;border-radius:16px;font-size:clamp(12px,1.4vw,16px);color:#e0f7ff;z-index:5;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+  #edu-bar span.num{color:#ffd60a;font-weight:900;text-shadow:0 0 8px #ffd60a}
+  #edu-bar span.spd{color:#00f0ff;font-weight:900;text-shadow:0 0 8px #00f0ff}
+  .overlay{position:absolute;inset:0;background:rgba(5,4,20,.86);backdrop-filter:blur(5px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10}
+  .hidden{display:none!important}
+  h1{font-size:clamp(22px,3.2vw,38px);color:#00f0ff;text-shadow:0 0 15px #00f0ff,0 0 30px #ff00aa;margin-bottom:8px}
+  h1.fail-title{color:#ff4d6d;text-shadow:0 0 15px #ff4d6d,0 0 30px #ff00aa}
+  p.desc{max-width:780px;font-size:clamp(12px,1.5vw,17px);line-height:1.45;margin-bottom:10px;color:#d8b4fe}
+  .green-summary{font-size:clamp(17px,2.2vw,25px);font-weight:900;color:#39ff14;text-shadow:0 0 12px #39ff14;margin:8px auto 10px;max-width:760px;line-height:1.4;font-family:'Courier New',Courier,monospace}
+  .status-note{font-size:clamp(13px,1.6vw,17px);font-weight:bold;margin-bottom:14px;padding:7px 16px;border-radius:12px}
+  .status-note.pass{color:#39ff14;background:rgba(57,255,20,.12);border:1px solid #39ff14}
+  .status-note.fail{color:#ff4d6d;background:rgba(255,77,109,.12);border:1px solid #ff4d6d}
+  .btn-row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:8px}
+  button.btn{background-color:transparent!important;border:none!important;box-shadow:none!important;color:transparent!important;font-size:0!important;width:210px;height:92px;background-size:contain;background-repeat:no-repeat;background-position:center;padding:0;cursor:pointer;transition:transform .15s,filter .15s;outline:none}
+  button.btn:hover{transform:scale(1.07);filter:drop-shadow(0 0 10px #00f0ff)}
+  button.btn:active{transform:scale(.96)}
+  .banner-img{width:340px;height:100px;background-size:contain;background-repeat:no-repeat;background-position:center;margin-bottom:6px}
+  #char-picker{display:flex;gap:18px;justify-content:center;align-items:center;margin:8px 0 10px}
+  .char-card{width:118px;height:136px;border-radius:12px;border:2px solid #7b2cbf;background:rgba(20,12,55,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:6px;transition:transform .15s,border-color .15s,box-shadow .15s}
+  .char-card:hover{transform:scale(1.05)}
+  .char-card.selected{border-color:#39ff14;box-shadow:0 0 14px #39ff14;background:rgba(25,55,35,.92)}
+  .char-preview{width:86px;height:86px;background-size:contain;background-repeat:no-repeat;background-position:center;image-rendering:pixelated}
+  .char-name{font-size:12px;font-weight:bold;color:#e0f7ff;margin-top:5px;text-align:center}
+  #upload-status{font-size:12px;color:#39ff14;margin-bottom:6px;min-height:16px;text-shadow:0 0 6px #39ff14}
+</style>
+</head>
+<body>
+<div id="game-container">
+  <div id="hud">
+    <div class="badge" id="level-name">Misi: Lv 1 - Planet Merah (Target 50 Koin)</div>
+    <div class="badge cyan" id="score-text">
+      <span id="hud-coins">Koin: 0/50</span>
+      <span>|</span><span>Nyawa:</span>
+      <span id="hud-hearts"></span>
+    </div>
+  </div>
+  <div id="progress-wrap"><div id="progress-bar"></div></div>
+  <div id="progress-label">Progres Portal: 0%</div>
+  <div id="model-status">Karakter: Astronot Biru</div>
+  <button id="btn-pause-hud" class="btn" data-skin="PAUSE" title="Jeda Permainan (P / Esc)"></button>
+  <div id="edu-bar">Terbang ke atas! Kumpulkan koin emas, tetesan nyawa ❤️ & hindari rintangan!</div>
+
+  <div id="start-screen" class="overlay">
+    <h1>🚀 KAPTEN BIMA: PENJELAJAH ANGKASA PIXEL</h1>
+    <p class="desc">
+      Pilih astronot favoritmu, terbang ke atas, kumpulkan koin emas, <b>ambil nyawa tambahan</b> & hindari rintangan! Nyawa maks: <b>5</b><br>
+      <b>Target Koin 5 Level:</b>
+      1️⃣ Planet Merah: <b>50</b> &nbsp;|&nbsp; 2️⃣ Planet Es: <b>75</b> &nbsp;|&nbsp;
+      3️⃣ Planet Badai Merah: <b>100</b> &nbsp;|&nbsp; 4️⃣ Planet Kristal Es: <b>130</b> &nbsp;|&nbsp;
+      5️⃣ Stasiun Luar Angkasa: <b>160</b>
+    </p>
+    <div id="char-picker">
+      <div class="char-card selected" data-char="blue"><div class="char-preview" id="prev-blue"></div><div class="char-name">Astronot Biru</div></div>
+      <div class="char-card" data-char="green"><div class="char-preview" id="prev-green"></div><div class="char-name">Astronot Hijau</div></div>
+      <div class="char-card" data-char="white"><div class="char-preview" id="prev-white"></div><div class="char-name">Astronot Putih</div></div>
+    </div>
+    <div id="upload-status">Aset dibaca otomatis dari folder Assets/ • Esc/P: Pause</div>
+    <div class="btn-row" style="margin-bottom:8px"><button class="btn" data-skin="PLAY" onclick="startGame(0)"></button></div>
+  </div>
+
+  <div id="pause-screen" class="overlay hidden">
+    <div class="banner-img" data-skin-banner="PAUSE"></div>
+    <h1>⏸ PERMAINAN DIJEDA</h1>
+    <p class="desc">Tekan CONTINUE untuk lanjut, RETRY untuk mengulang level, atau LEAVE untuk kembali ke menu.</p>
+    <div class="btn-row">
+      <button class="btn" data-skin="RETRY" onclick="restartCurrentLevel()"></button>
+      <button class="btn" data-skin="LEAVE" onclick="goHome()"></button>
+      <button class="btn" data-skin="CONTINUE" onclick="resumeGame()"></button>
+    </div>
+  </div>
+
+  <div id="result-screen" class="overlay hidden">
+    <div id="result-banner" class="banner-img"></div>
+    <h1 id="result-title">🌟 TARGET TERCAPAI!</h1>
+    <p class="desc" id="result-rule">Aturan Level 1: Minimal 50 koin untuk membuka portal.</p>
+    <div class="green-summary" id="result-coins">Jumlah Koin Anda: 0 Koin</div>
+    <div class="status-note fail" id="result-status">Koin masih di bawah target.</div>
+    <div class="btn-row" id="result-buttons"></div>
+  </div>
+
+  <div id="win-screen" class="overlay hidden">
+    <div class="banner-img" data-skin-banner="COMPLETE"></div>
+    <h1>🏆 MISI SELESAI!</h1>
+    <p class="desc">Hebat! Kapten Bima berhasil menaklukkan 5 level: <b>Planet Merah (50)</b>, <b>Planet Es (75)</b>, <b>Planet Badai Merah (100)</b>, <b>Planet Kristal Es (130)</b>, dan <b>Stasiun Luar Angkasa (160)</b>!</p>
+    <div class="btn-row">
+      <button class="btn" data-skin="DONE" onclick="goHome()"></button>
+      <button class="btn" data-skin="GO" onclick="startGame(0)"></button>
+    </div>
+  </div>
+</div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+// ================= PATH ASET =================
+const ASSETS_ROOT = 'Assets/';
+// Nama folder asli di project ini: "aset bacakground dan level" (typo "bacakground").
+// Kita dukung keduanya agar tetap aman.
+const DIR_BG = ASSETS_ROOT + 'aset bacakground dan level/';
+const DIR_BG_ALT = ASSETS_ROOT + 'aset background dan level/';
+const DIR_CHAR = ASSETS_ROOT + 'aset karakter/';
+const DIR_BTN = ASSETS_ROOT + 'aset tombol/';
+const DIR_UFO = ASSETS_ROOT + 'aset pesawat ufo/';
+const DIR_ALIEN = ASSETS_ROOT + 'aset alien/';
+const EXTS = ['', '.png', '.PNG', '.jpg', '.JPG', '.jpeg', '.JPEG', '.webp', '.WEBP'];
+
+function bgBases(name) {
+  // Cari berdasarkan nama file di folder background (kedua ejaan) lalu fallback ke root Assets/
+  return [
+    DIR_BG + name,
+    DIR_BG_ALT + name,
+    ASSETS_ROOT + name
+  ];
+}
+
+function bgExactBases(name) {
+  // Percobaan pertama: path file persis (mis. "level 1.jpeg"), tanpa menebak ekstensi.
+  // Kandidat bgBases() sesudahnya hanya dipakai kalau file diganti/direnamed manual.
+  return [
+    DIR_BG + name + '.jpeg',
+    DIR_BG_ALT + name + '.jpeg',
+    ASSETS_ROOT + name + '.jpeg',
+    ...bgBases(name)
+  ];
+}
+
+function loadSmartImage(basePath, onSuccess, onFail) {
+  let i = 0;
+  const tryNext = () => {
+    if (i >= EXTS.length) { if (onFail) onFail(); return; }
+    const url = basePath + EXTS[i++];
+    const img = new Image();
+    img.onload = () => onSuccess(img, url);
+    img.onerror = () => tryNext();
+    img.src = encodeURI(url);
+  };
+  tryNext();
+}
+function loadSmartImageCandidates(baseList, onSuccess, onFail) {
+  let bIdx = 0;
+  const tryNextBase = () => {
+    if (bIdx >= baseList.length) { if (onFail) onFail(); return; }
+    loadSmartImage(baseList[bIdx++], onSuccess, () => tryNextBase());
+  };
+  tryNextBase();
+}
+
+// ================= TOMBOL PIXEL-ART =================
+const BUTTON_SKINS = {};
+const SKIN_LABELS = { PLAY:'PLAY', LEAVE:'LEAVE', COMPLETE:'COMPLETE', LEVEL_UP:'LEVEL UP', PAUSE:'PAUSE', DONE:'DONE', RETRY:'RETRY', NEXT:'NEXT', CONTINUE:'CONTINUE', HOME:'HOME', GO:'GO!' };
+const SKIN_BASENAMES = { PLAY:'play', LEAVE:'leave', COMPLETE:'complete', LEVEL_UP:'level up', PAUSE:'pause', DONE:'done', RETRY:'retry', NEXT:'next', CONTINUE:'continue', HOME:'home', GO:'go' };
+const PIXEL_FONT = {'A':['01110','10001','10001','11111','10001','10001','10001'],'B':['11110','10001','10001','11110','10001','10001','11110'],'C':['01110','10001','10000','10000','10000','10001','01110'],'D':['11110','10001','10001','10001','10001','10001','11110'],'E':['11111','10000','10000','11110','10000','10000','11111'],'F':['11111','10000','10000','11110','10000','10000','10000'],'G':['01110','10001','10000','10111','10001','10001','01110'],'H':['10001','10001','10001','11111','10001','10001','10001'],'I':['11111','00100','00100','00100','00100','00100','11111'],'J':['00111','00010','00010','00010','00010','10010','01100'],'K':['10001','10010','10100','11000','10100','10010','10001'],'L':['10000','10000','10000','10000','10000','10000','11111'],'M':['10001','11011','10101','10101','10001','10001','10001'],'N':['10001','11001','10101','10011','10001','10001','10001'],'O':['01110','10001','10001','10001','10001','10001','01110'],'P':['11110','10001','10001','11110','10000','10000','10000'],'Q':['01110','10001','10001','10001','10101','10010','01101'],'R':['11110','10001','10001','11110','10100','10010','10001'],'S':['01111','10000','10000','01110','00001','00001','11110'],'T':['11111','00100','00100','00100','00100','00100','00100'],'U':['10001','10001','10001','10001','10001','10001','01110'],'V':['10001','10001','10001','10001','10001','01010','00100'],'W':['10001','10001','10001','10101','10101','11011','10001'],'X':['10001','10001','01010','00100','01010','10001','10001'],'Y':['10001','10001','01010','00100','00100','00100','00100'],'Z':['11111','00001','00010','00100','01000','10000','11111'],'!':['00100','00100','00100','00100','00100','00000','00100'],' ':['00000','00000','00000','00000','00000','00000','00000']};
+
+function drawFallbackPixelButton(text) {
+  const W=320,H=140,cv=document.createElement('canvas'),ctx=cv.getContext('2d');
+  cv.width=W;cv.height=H;
+  const rect=(c,i,cut)=>{ctx.fillStyle=c;ctx.fillRect(i+cut,i,W-2*(i+cut),H-2*i);ctx.fillRect(i,i+cut,W-2*i,H-2*(i+cut));};
+  rect('#19165b',6,14);rect('#24ecc6',14,10);rect('#0077e6',22,8);
+  ctx.fillStyle='#0a4fa5';ctx.fillRect(30,H-30,W-60,8);ctx.fillRect(24,H-22,W-48,6);
+  ctx.fillStyle='#33ffb5';ctx.fillRect(18,H-48,14,14);ctx.fillRect(W-36,H-42,14,14);
+  const chars=text.toUpperCase().split(''),scale=chars.length>7?4:(chars.length>5?5:7);
+  const charW=5*scale+scale,totalW=chars.length*charW-scale;
+  const startX=Math.round((W-totalW)/2),startY=Math.round((H-7*scale)/2);
+  ctx.fillStyle='#ccfff8';
+  chars.forEach((ch,idx)=>{const g=PIXEL_FONT[ch]||PIXEL_FONT[' '];g.forEach((row,ry)=>{row.split('').forEach((bit,rx)=>{if(bit==='1')ctx.fillRect(startX+idx*charW+rx*scale,startY+ry*scale,scale,scale);});});});
+  return cv.toDataURL('image/png');
+}
+
+function floodFillRemoveBg(tctx,w,h) {
+  const imgData=tctx.getImageData(0,0,w,h),data=imgData.data;
+  const idx=(x,y)=>(y*w+x)*4;
+  const cA=[data[idx(0,0)+3],data[idx(w-1,0)+3],data[idx(0,h-1)+3],data[idx(w-1,h-1)+3]];
+  if(cA.some(a=>a<20))return;
+  const corners=[idx(0,0),idx(w-1,0),idx(0,h-1),idx(w-1,h-1)];
+  let whiteCorners=0,blackCorners=0;
+  for(const ci of corners){const r=data[ci],g=data[ci+1],b=data[ci+2];if(r>215&&g>215&&b>215)whiteCorners++;if(r<35&&g<35&&b<35)blackCorners++;}
+  const removeWhite=whiteCorners>=2,removeBlack=blackCorners>=2&&!removeWhite;
+  const isBg=(i)=>{const r=data[i],g=data[i+1],b=data[i+2],a=data[i+3];if(a<10)return true;const max=Math.max(r,g,b),min=Math.min(r,g,b);if(removeWhite)return min>215&&(max-min)<28;if(removeBlack)return max<35;return false;};
+  const visited=new Uint8Array(w*h),queue=[];
+  const pushIf=(x,y)=>{if(x<0||y<0||x>=w||y>=h)return;const p=y*w+x;if(visited[p])return;if(isBg(p*4)){visited[p]=1;queue.push(p);}};
+  for(let x=0;x<w;x++){pushIf(x,0);pushIf(x,h-1);}
+  for(let y=0;y<h;y++){pushIf(0,y);pushIf(w-1,y);}
+  let head=0;
+  while(head<queue.length){const p=queue[head++],x=p%w,y=Math.floor(p/w);data[p*4+3]=0;if(x>0)pushIf(x-1,y);if(x<w-1)pushIf(x+1,y);if(y>0)pushIf(x,y-1);if(y<h-1)pushIf(x,y+1);}
+  tctx.putImageData(imgData,0,0);
+}
+
+function cropAndCleanSprite(img) {
+  const temp=document.createElement('canvas');temp.width=img.width;temp.height=img.height;
+  const tctx=temp.getContext('2d');tctx.drawImage(img,0,0);
+  const w=img.width,h=img.height;
+  floodFillRemoveBg(tctx,w,h);
+  const finalData=tctx.getImageData(0,0,w,h).data;
+  let minX=w,minY=h,maxX=0,maxY=0,any=false;
+  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const i=(y*w+x)*4;if(finalData[i+3]>20){any=true;if(x<minX)minX=x;if(y<minY)minY=y;if(x>maxX)maxX=x;if(y>maxY)maxY=y;}}
+  if(!any)return null;
+  const pad=2;
+  minX=Math.max(0,minX-pad);minY=Math.max(0,minY-pad);maxX=Math.min(w-1,maxX+pad);maxY=Math.min(h-1,maxY+pad);
+  const cw=maxX-minX+1,ch=maxY-minY+1;
+  const out=document.createElement('canvas');out.width=cw;out.height=ch;
+  out.getContext('2d').drawImage(temp,minX,minY,cw,ch,0,0,cw,ch);
+  return out;
+}
+
+function applySkinToElement(el,skinName) {
+  const applyUrl=(url)=>{el.style.backgroundImage=`url("${url}")`;};
+  if(BUTTON_SKINS[skinName]){applyUrl(BUTTON_SKINS[skinName]);return;}
+  const baseName=SKIN_BASENAMES[skinName]||skinName.toLowerCase();
+  const bases=[DIR_BTN+baseName,ASSETS_ROOT+baseName,baseName];
+  loadSmartImageCandidates(bases,(img)=>{
+    const pCanvas=cropAndCleanSprite(img);
+    const f=pCanvas?pCanvas.toDataURL('image/png'):drawFallbackPixelButton(SKIN_LABELS[skinName]||skinName);
+    BUTTON_SKINS[skinName]=f;applyUrl(f);
+    console.log('✅ Tombol dimuat:',skinName);
+  },()=>{
+    const fb=drawFallbackPixelButton(SKIN_LABELS[skinName]||skinName);
+    BUTTON_SKINS[skinName]=fb;applyUrl(fb);
+  });
+}
+function initAllButtonSkins() {
+  document.querySelectorAll('[data-skin]').forEach(el=>{const s=el.getAttribute('data-skin');applySkinToElement(el,s==='LEVEL UP'?'LEVEL_UP':s);});
+  document.querySelectorAll('[data-skin-banner]').forEach(el=>{applySkinToElement(el,el.getAttribute('data-skin-banner'));});
+}
+
+// ================= KARAKTER =================
+const CHARACTERS={
+  blue:{name:'Astronot Biru',bases:[DIR_CHAR+'astronot']},
+  green:{name:'Astronot Hijau',bases:[DIR_CHAR+'astronot2']},
+  white:{name:'Astronot Putih',bases:[DIR_CHAR+'astronot3']}
+};
+let selectedCharId='blue';
+const CHAR_DATA_URLS={};
+
+function drawFallbackAstronaut(cMain,cVisor,acc) {
+  const cv=document.createElement('canvas');cv.width=32;cv.height=40;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='#111';ctx.fillRect(7,2,18,14);ctx.fillRect(5,14,22,14);ctx.fillRect(7,28,7,10);ctx.fillRect(18,28,7,10);
+  ctx.fillStyle=cMain;ctx.fillRect(8,3,16,12);ctx.fillRect(6,15,20,12);ctx.fillRect(8,29,5,8);ctx.fillRect(19,29,5,8);
+  ctx.fillStyle=cVisor;ctx.fillRect(10,5,12,8);
+  ctx.fillStyle=acc;ctx.fillRect(13,18,6,5);
+  return cv.toDataURL('image/png');
+}
+function drawFallbackFor(id) {
+  return drawFallbackAstronaut(id==='white'?'#e8f4ff':(id==='green'?'#43a047':'#1e88e5'), id==='white'?'#263238':'#37474f', id==='green'?'#ff9800':'#e53935');
+}
+function setCharPreview(id,dataUrl) {
+  CHAR_DATA_URLS[id]=dataUrl;
+  const el=document.getElementById(`prev-${id}`);
+  if(el)el.style.backgroundImage=`url("${dataUrl}")`;
+  if(selectedCharId===id)buildPlayerSpriteFromDataUrl(dataUrl);
+}
+
+// ================= SETUP THREE.JS =================
+const BASE_W=1280,BASE_H=720,MAX_LIVES=5;
+const container=document.getElementById('game-container');
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x0b0524);
+scene.fog=new THREE.FogExp2(0x07031a,0.008);
+const camera=new THREE.PerspectiveCamera(55,BASE_W/BASE_H,0.1,160);
+camera.position.set(0,4.2,10.4);camera.lookAt(0,4.2,0);
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setSize(BASE_W,BASE_H);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
+renderer.outputEncoding=THREE.sRGBEncoding;
+container.insertBefore(renderer.domElement,container.firstChild);
+const PLAY_HALF_WIDTH=7.2,MIN_OFFSET_Y=-2.2,MAX_OFFSET_Y=2.4;
+scene.add(new THREE.AmbientLight(0xffffff,1.0));
+const dirLight=new THREE.DirectionalLight(0xffffff,1.3);dirLight.position.set(5,12,12);scene.add(dirLight);
+const starGeo=new THREE.BufferGeometry(),starPositions=[];
+for(let i=0;i<500;i++)starPositions.push((Math.random()-0.5)*75,(Math.random()-0.5)*115,-12-Math.random()*40);
+starGeo.setAttribute('position',new THREE.Float32BufferAttribute(starPositions,3));
+const starField=new THREE.Points(starGeo,new THREE.PointsMaterial({color:0x88f7ff,size:0.14,transparent:true,opacity:0.55}));
+scene.add(starField);
+
+// ================= STATE ASET =================
+let bgLevel1Tex=null,bgLevel2Tex=null,bgLevel3Tex=null,bgLevel4Tex=null,bgLevel5Tex=null;
+let moonRedTex=null,meteorRedTex=null,moonIceTex=null,meteorIceTex=null;
+let ufo1Tex=null,ufo2Tex=null; // 2 UFO khusus Level 3 (dari Assets/aset pesawat ufo/)
+const alienSpritesLv4=[]; // sprite alien Lv 4 dari Assets/aset alien/ ({tex,aspect})
+let ufoLv5Tex=null,ufoLv5Aspect=1.86; // UFO dekorasi Lv5 dari Assets/aset pesawat ufo/ufo.jpeg
+
+function makeTextureFromImage(img,isBg=false) {
+  const tex=new THREE.Texture(img);
+  tex.encoding=THREE.sRGBEncoding;tex.needsUpdate=true;
+  if(isBg){tex.wrapS=THREE.ClampToEdgeWrapping;tex.wrapT=THREE.ClampToEdgeWrapping;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;return tex;}
+  const size=256,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  canvas.width=size;canvas.height=size;
+  const sc=Math.min(size/img.width,size/img.height),w=img.width*sc,h=img.height*sc;
+  ctx.drawImage(img,(size-w)/2,(size-h)/2,w,h);
+  const id=ctx.getImageData(0,0,size,size),d=id.data;
+  const cA=[d[3],d[(size-1)*4+3],d[(size*(size-1))*4+3]];
+  if(!cA.some(a=>a<20)){
+    for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],minC=Math.min(r,g,b),maxC=Math.max(r,g,b);
+      if(minC>215&&(maxC-minC)<25)d[i+3]=0;
+      else if(minC>190&&(maxC-minC)<30)d[i+3]=Math.round(d[i+3]*Math.max(0,(235-minC)/45));
+    }
+    ctx.putImageData(id,0,0);
+  }
+  const out=new THREE.CanvasTexture(canvas);
+  out.encoding=THREE.sRGBEncoding;out.needsUpdate=true;return out;
+}
+
+function createProceduralBgTexture(mode) {
+  const cv=document.createElement('canvas');cv.width=1280;cv.height=720;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='#fff';
+  for(let i=0;i<420;i++){ctx.globalAlpha=0.3+Math.random()*0.7;ctx.beginPath();ctx.arc(Math.random()*1280,Math.random()*720,Math.random()*1.7+0.4,0,Math.PI*2);ctx.fill();}
+  ctx.globalAlpha=1;
+  if(mode==='kuning'){
+    const g=ctx.createRadialGradient(900,380,40,900,380,750);
+    g.addColorStop(0,'#3d3505');g.addColorStop(0.6,'#1b1702');g.addColorStop(1,'#080600');
+    ctx.globalCompositeOperation='destination-over';ctx.fillStyle=g;ctx.fillRect(0,0,1280,720);ctx.globalCompositeOperation='source-over';
+    const g2=ctx.createRadialGradient(170,550,10,170,550,230);
+    g2.addColorStop(0,'rgba(255,235,80,0.9)');g2.addColorStop(1,'rgba(255,220,50,0)');
+    ctx.fillStyle=g2;ctx.beginPath();ctx.arc(170,550,230,0,Math.PI*2);ctx.fill();
+    const pc=ctx.createRadialGradient(1120,310,30,1120,310,350);
+    pc.addColorStop(0,'#fff59d');pc.addColorStop(0.35,'#ffca28');pc.addColorStop(0.7,'#e67e22');pc.addColorStop(1,'#7a3b08');
+    ctx.fillStyle=pc;ctx.beginPath();ctx.arc(1120,310,310,0,Math.PI*2);ctx.fill();
+    ctx.save();ctx.translate(1040,470);ctx.rotate(-0.32);
+    ctx.strokeStyle='#ffd54f';ctx.lineWidth=46;ctx.beginPath();ctx.ellipse(0,0,430,125,0,0,Math.PI*2);ctx.stroke();
+    ctx.restore();
+  }else if(mode==='pink'){
+    ctx.fillStyle='#07000c';ctx.fillRect(0,0,1280,720);
+    const n1=ctx.createRadialGradient(520,360,30,520,360,560);
+    n1.addColorStop(0,'rgba(255,60,240,0.95)');n1.addColorStop(0.35,'rgba(210,20,200,0.75)');n1.addColorStop(1,'rgba(10,0,20,0)');
+    ctx.fillStyle=n1;ctx.fillRect(0,0,1280,720);
+    const pc=ctx.createRadialGradient(1210,160,40,1210,160,310);
+    pc.addColorStop(0,'#ff8fb3');pc.addColorStop(0.35,'#d81b60');pc.addColorStop(1,'#2a0518');
+    ctx.fillStyle=pc;ctx.beginPath();ctx.arc(1210,160,290,0,Math.PI*2);ctx.fill();
+  }else{
+    ctx.fillStyle='#02030a';ctx.fillRect(0,0,1280,720);
+    ctx.fillStyle='#000';ctx.beginPath();ctx.arc(170,165,95,0,Math.PI*2);ctx.fill();
+    ctx.strokeStyle='rgba(255,255,255,0.65)';ctx.lineWidth=14;ctx.beginPath();ctx.arc(170,165,104,0,Math.PI*2);ctx.stroke();
+    const p2=ctx.createRadialGradient(240,690,60,240,690,450);
+    p2.addColorStop(0,'#e8dfd0');p2.addColorStop(0.5,'#9c8d7c');p2.addColorStop(1,'#211c18');
+    ctx.fillStyle=p2;ctx.beginPath();ctx.arc(240,690,430,0,Math.PI*2);ctx.fill();
+  }
+  const tex=new THREE.CanvasTexture(cv);
+  tex.encoding=THREE.sRGBEncoding;tex.needsUpdate=true;return tex;
+}
+
+function ensureFallbackBg(key) {
+  // Fallback prosedural hanya jika file level tidak ditemukan.
+  if(key==='level3'&&!bgLevel3Tex)bgLevel3Tex=createProceduralBgTexture('kuning');
+  if(key==='level4'&&!bgLevel4Tex)bgLevel4Tex=createProceduralBgTexture('pink');
+  if(key==='level5'&&!bgLevel5Tex)bgLevel5Tex=createProceduralBgTexture('planetbawah');
+}
+
+function applyLevelBackground() {
+  if(gameState==='menu'||gameState==='win')return;
+  const cfg=levelConfigs[level];
+  const key=cfg.useBgTex;
+  if(key==='level3'||key==='level4'||key==='level5')ensureFallbackBg(key);
+  const texMap={level1:bgLevel1Tex,level2:bgLevel2Tex,level3:bgLevel3Tex,level4:bgLevel4Tex,level5:bgLevel5Tex};
+  const tex=texMap[key];
+  if(tex){scene.background=tex;scene.fog.color.setHex(cfg.fogColor);scene.fog.density=0.002;}
+  else{scene.background=new THREE.Color(cfg.bgColor);scene.fog.density=0.008;}
+}
+
+// ================= HATI HUD & NYAWA TAMBAHAN =================
+let heartIconUrl=null,heartVersion=0,extraLifeCanvas=null,extraLifeTexShared=null;
+
+function createFallbackHeartCanvas(isEmpty=false) {
+  const cv=document.createElement('canvas');cv.width=128;cv.height=128;
+  const ctx=cv.getContext('2d');
+  const rows=['..##...##..','.#RR#.#RR#.','#RWRR#RRRR#','#RWRRRRRRR#','#RRRRRRRRR#','.#RRRRRRR#.','..#RRRRR#..','...#RRR#...','....#R#....','.....#.....'];
+  const px=9,sx=Math.round((128-11*px)/2),sy=Math.round((128-10*px)/2);
+  const colors=isEmpty?{'#':'#222222','R':'#444444','W':'#555555'}:{'#':'#000000','R':'#ff1111','W':'#ffffff'};
+  rows.forEach((row,ry)=>{for(let rx=0;rx<row.length;rx++){const c=row[rx];if(c==='.')continue;ctx.fillStyle=colors[c];ctx.fillRect(sx+rx*px,sy+ry*px,px,px);}});
+  return cv;
+}
+function createFallbackDropletCanvas() {
+  const cv=document.createElement('canvas');cv.width=128;cv.height=128;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='#000';ctx.beginPath();ctx.moveTo(64,12);ctx.bezierCurveTo(40,46,24,64,24,82);ctx.arc(64,82,40,Math.PI,0,false);ctx.bezierCurveTo(104,64,88,46,64,12);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ff1111';ctx.beginPath();ctx.moveTo(64,20);ctx.bezierCurveTo(44,50,30,66,30,82);ctx.arc(64,82,34,Math.PI,0,false);ctx.bezierCurveTo(98,66,84,50,64,20);ctx.closePath();ctx.fill();
+  ctx.fillStyle='#ff8a8a';ctx.beginPath();ctx.arc(52,72,10,0,Math.PI*2);ctx.fill();
+  return cv;
+}
+function sliceSingleHeartFromImage(img) {
+  const w=img.width,h=img.height;
+  const temp=document.createElement('canvas');temp.width=w;temp.height=h;
+  const tctx=temp.getContext('2d');tctx.drawImage(img,0,0);
+  floodFillRemoveBg(tctx,w,h);
+  const data=tctx.getImageData(0,0,w,h).data;
+  const colHas=new Uint8Array(w);
+  for(let x=0;x<w;x++)for(let y=0;y<h;y++){if(data[(y*w+x)*4+3]>20){colHas[x]=1;break;}}
+  const runs=[];let inRun=false,runStart=0;
+  for(let x=0;x<w;x++){
+    if(colHas[x]&&!inRun){inRun=true;runStart=x;}
+    else if(!colHas[x]&&inRun){inRun=false;if(x-runStart>w*0.05)runs.push([runStart,x-1]);}
+  }
+  if(inRun&&w-runStart>w*0.05)runs.push([runStart,w-1]);
+  let sx=0,ex=w-1;
+  if(runs.length>=3){const m=runs[Math.floor(runs.length/2)];sx=m[0];ex=m[1];}
+  else if(runs.length===2){sx=runs[0][0];ex=runs[0][1];}
+  else if(runs.length===1){sx=Math.floor(w/3);ex=Math.floor(2*w/3);}
+  let sy=h,ey=0;
+  for(let y=0;y<h;y++)for(let x=sx;x<=ex;x++){if(data[(y*w+x)*4+3]>20){if(y<sy)sy=y;if(y>ey)ey=y;break;}}
+  if(ey<=sy||ex<=sx)return null;
+  const pad=2;sx=Math.max(0,sx-pad);sy=Math.max(0,sy-pad);ex=Math.min(w-1,ex+pad);ey=Math.min(h-1,ey+pad);
+  const cw=ex-sx+1,ch=ey-sy+1;
+  const out=document.createElement('canvas');out.width=128;out.height=128;
+  const octx=out.getContext('2d');octx.imageSmoothingEnabled=false;
+  const sc=Math.min((128-12)/cw,(128-12)/ch);
+  const dw=Math.max(1,Math.round(cw*sc)),dh=Math.max(1,Math.round(ch*sc));
+  octx.drawImage(temp,sx,sy,cw,ch,Math.round((128-dw)/2),Math.round((128-dh)/2),dw,dh);
+  return out;
+}
+function setHudHeartCanvas(canvas) { heartIconUrl=canvas.toDataURL('image/png');heartVersion++;updateHUD(true); }
+function setExtraLifeCanvasFromImage(canvas) {
+  extraLifeCanvas=canvas;extraLifeTexShared=null;
+  const newTex=getExtraLifeTexture();
+  activeExtraLives.forEach(el=>{if(el.mesh&&el.mesh.material){el.mesh.material.map=newTex;el.mesh.material.needsUpdate=true;}});
+}
+function getExtraLifeTexture() {
+  if(extraLifeTexShared)return extraLifeTexShared;
+  const cv=extraLifeCanvas||createFallbackDropletCanvas();
+  const tex=new THREE.CanvasTexture(cv);
+  tex.encoding=THREE.sRGBEncoding;tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.needsUpdate=true;
+  extraLifeTexShared=tex;return tex;
+}
+
+// Inisialisasi awal tanpa memanggil updateHUD (biar tidak error TDZ)
+heartIconUrl = createFallbackHeartCanvas(false).toDataURL('image/png');
+extraLifeCanvas = createFallbackDropletCanvas();
+
+// ================= THRUSTERS =================
+const playerGroup=new THREE.Group();scene.add(playerGroup);
+let playerSpriteMesh=null,currentSpriteFlip=1;
+const thrusterGroup=new THREE.Group();playerGroup.add(thrusterGroup);
+let flameMeshL=null,flameMeshR=null,thrusterGlowLight=null;
+const activeFlameSparks=[];
+
+function createFlameTexture() {
+  const cv=document.createElement('canvas');cv.width=32;cv.height=48;
+  const ctx=cv.getContext('2d');
+  const rows=['........','..CCCC..','.COOOOC.','.COYYOC.','..OYYO..','..OYYO..','..CYYC..','..OYYO..','...YY...','...YW...','...YY...','....Y...','....C...'];
+  const colors={C:'#00f0ff',O:'#ff6b00',Y:'#ffd600',W:'#ffffff'};
+  const px=4,sx=(32-8*px)/2;
+  rows.forEach((row,ry)=>{for(let rx=0;rx<row.length;rx++){const c=row[rx];if(c==='.')continue;ctx.fillStyle=colors[c];ctx.fillRect(sx+rx*px,ry*px,px,px);}});
+  const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.needsUpdate=true;return tex;
+}
+function createSparkTexture() {
+  const cv=document.createElement('canvas');cv.width=8;cv.height=8;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='#ff6b00';ctx.fillRect(0,0,8,8);ctx.fillStyle='#ffd600';ctx.fillRect(2,2,4,4);ctx.fillStyle='#fff';ctx.fillRect(3,3,2,2);
+  const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.needsUpdate=true;return tex;
+}
+const FLAME_TEX=createFlameTexture(),SPARK_TEX=createSparkTexture();
+
+function initThrusters() {
+  const fg=new THREE.PlaneGeometry(0.62,1.15);fg.translate(0,-0.575,0);
+  const m1=new THREE.MeshBasicMaterial({map:FLAME_TEX,transparent:true,alphaTest:0.05,side:THREE.DoubleSide,depthWrite:false});
+  const m2=m1.clone();
+  flameMeshL=new THREE.Mesh(fg,m1);flameMeshL.position.set(-0.34,-1.18,-0.15);
+  flameMeshR=new THREE.Mesh(fg,m2);flameMeshR.position.set(0.34,-1.18,-0.15);
+  thrusterGroup.add(flameMeshL,flameMeshR);
+  thrusterGlowLight=new THREE.PointLight(0xff8800,1.8,6.5);
+  thrusterGlowLight.position.set(0,-1.25,0.25);playerGroup.add(thrusterGlowLight);
+}
+initThrusters();
+
+function spawnFlameSpark() {
+  if(activeFlameSparks.length>45)return;
+  const mat=new THREE.SpriteMaterial({map:SPARK_TEX,transparent:true,depthWrite:false});
+  const sp=new THREE.Sprite(mat);sp.scale.set(0.22,0.22,1);
+  const side=Math.random()>0.5?0.34:-0.34;
+  sp.position.set(playerGroup.position.x+side,playerGroup.position.y-1.25,-0.1);scene.add(sp);
+  activeFlameSparks.push({sprite:sp,vx:(Math.random()-0.5)*0.9,vy:-2.4-Math.random()*2.2,life:0.45+Math.random()*0.25,age:0});
+}
+function updateThrusters(dt,moveDirY,progress) {
+  if(!flameMeshL||!flameMeshR)return;
+  const boost=1+moveDirY*0.35,baseLen=0.85+progress*0.35;
+  flameMeshL.scale.set(0.85+Math.random()*0.18,baseLen*(0.82+Math.random()*0.38)*Math.max(0.5,boost),1);
+  flameMeshR.scale.set(0.85+Math.random()*0.18,baseLen*(0.82+Math.random()*0.38)*Math.max(0.5,boost),1);
+  if(thrusterGlowLight)thrusterGlowLight.intensity=(1.4+Math.random()*0.7)*Math.max(0.5,boost);
+  if(Math.random()<(0.55+progress*0.25))spawnFlameSpark();
+  for(let i=activeFlameSparks.length-1;i>=0;i--){
+    const sp=activeFlameSparks[i];sp.age+=dt;
+    sp.sprite.position.x+=sp.vx*dt;sp.sprite.position.y+=sp.vy*dt;
+    const al=Math.max(0,1-sp.age/sp.life);
+    sp.sprite.material.opacity=al;
+    const sc=0.22*(0.6+al*0.7);sp.sprite.scale.set(sc,sc,1);
+    if(sp.age>=sp.life){scene.remove(sp.sprite);sp.sprite.material.dispose();activeFlameSparks.splice(i,1);}
+  }
+}
+function clearFlameSparks() {
+  for(let i=activeFlameSparks.length-1;i>=0;i--){
+    const sp=activeFlameSparks[i];
+    if(sp.sprite&&sp.sprite.parent)scene.remove(sp.sprite);
+    if(sp.sprite.material)sp.sprite.material.dispose();
+  }
+  activeFlameSparks.length=0;
+}
+
+function buildPlayerSpriteFromDataUrl(dataUrl) {
+  const img=new Image();
+  img.onload=()=>{
+    const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;
+    canvas.getContext('2d').drawImage(img,0,0);
+    const tex=new THREE.CanvasTexture(canvas);
+    tex.encoding=THREE.sRGBEncoding;tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.needsUpdate=true;
+    if(playerSpriteMesh){
+      playerGroup.remove(playerSpriteMesh);
+      if(playerSpriteMesh.material){if(playerSpriteMesh.material.map)playerSpriteMesh.material.map.dispose();playerSpriteMesh.material.dispose();}
+      if(playerSpriteMesh.geometry)playerSpriteMesh.geometry.dispose();
+    }
+    const ratio=img.width/img.height;
+    const geo=new THREE.PlaneGeometry(2.7*ratio,2.7);
+    const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:0.08,side:THREE.DoubleSide,depthWrite:false});
+    playerSpriteMesh=new THREE.Mesh(geo,mat);playerGroup.add(playerSpriteMesh);
+  };
+  img.src=dataUrl;
+}
+function selectCharacter(charId) {
+  if(!CHARACTERS[charId])return;
+  selectedCharId=charId;
+  document.querySelectorAll('.char-card').forEach(c=>c.classList.toggle('selected',c.getAttribute('data-char')===charId));
+  document.getElementById('model-status').innerText=`Karakter: ${CHARACTERS[charId].name}`;
+  if(CHAR_DATA_URLS[charId])buildPlayerSpriteFromDataUrl(CHAR_DATA_URLS[charId]);
+}
+
+// ================= OBJEK GAME =================
+const activeCoins=[],activeMoons=[],activeMeteors=[],activeAliens=[],activeExtraLives=[],activeUfos=[];
+
+function createCoinMesh() {
+  const c=document.createElement('canvas');c.width=128;c.height=128;
+  const ctx=c.getContext('2d');
+  const g=ctx.createRadialGradient(64,64,8,64,64,62);
+  g.addColorStop(0,'#fff9c4');g.addColorStop(0.55,'#ffd60a');g.addColorStop(1,'#f77f00');
+  ctx.fillStyle=g;ctx.beginPath();ctx.arc(64,64,60,0,Math.PI*2);ctx.fill();
+  ctx.strokeStyle='#fff3b0';ctx.lineWidth=5;ctx.beginPath();ctx.arc(64,64,46,0,Math.PI*2);ctx.stroke();
+  ctx.fillStyle='#fff';ctx.beginPath();
+  for(let i=0;i<10;i++){const r=i%2===0?22:10,a=(i*Math.PI)/5-Math.PI/2,px=64+Math.cos(a)*r,py=64+Math.sin(a)*r;if(i===0)ctx.moveTo(px,py);else ctx.lineTo(px,py);}
+  ctx.closePath();ctx.fill();
+  const tex=new THREE.CanvasTexture(c);
+  const side=new THREE.MeshStandardMaterial({color:0xffb703,metalness:0.8,roughness:0.2});
+  const face=new THREE.MeshStandardMaterial({map:tex,emissive:0xffaa00,emissiveIntensity:0.65,metalness:0.45,roughness:0.18});
+  const geo=new THREE.CylinderGeometry(0.38,0.38,0.09,20);geo.rotateX(Math.PI/2);
+  return new THREE.Mesh(geo,[side,face,face]);
+}
+function createExtraLifeMesh() {
+  const tex=getExtraLifeTexture();
+  const mat=new THREE.MeshBasicMaterial({map:tex,transparent:true,alphaTest:0.08,side:THREE.DoubleSide,depthWrite:false});
+  return new THREE.Mesh(new THREE.PlaneGeometry(1.0,1.0),mat);
+}
+function createMoonMesh() {
+  const isIce=levelConfigs[level].theme==='es';
+  const useTex=isIce?(moonIceTex||moonRedTex):moonRedTex;
+  if(useTex){
+    const mat=new THREE.MeshStandardMaterial({map:useTex,emissiveMap:useTex,emissive:isIce?0x66ddff:0xff6655,emissiveIntensity:0.35,roughness:0.78,transparent:true,alphaTest:0.08,side:THREE.DoubleSide});
+    return new THREE.Mesh(new THREE.PlaneGeometry(1.65,1.65),mat);
+  }
+  const c=document.createElement('canvas');c.width=256;c.height=256;
+  const ctx=c.getContext('2d');ctx.fillStyle=isIce?'#b8f2ff':'#d8d2c7';ctx.fillRect(0,0,256,256);
+  for(let i=0;i<28;i++){const x=Math.random()*256,y=Math.random()*256,r=6+Math.random()*20;ctx.fillStyle='rgba(110,105,98,0.48)';ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();}
+  return new THREE.Mesh(new THREE.SphereGeometry(0.74,18,18),new THREE.MeshStandardMaterial({map:new THREE.CanvasTexture(c),roughness:0.85}));
+}
+function createMeteorMesh() {
+  const isIce=levelConfigs[level].theme==='es';
+  const useTex=isIce?(meteorIceTex||meteorRedTex):meteorRedTex;
+  if(useTex){
+    const mat=new THREE.MeshStandardMaterial({map:useTex,emissiveMap:useTex,emissive:isIce?0x44c8ff:0xff4422,emissiveIntensity:0.35,roughness:0.6,transparent:true,alphaTest:0.08,side:THREE.DoubleSide});
+    return new THREE.Mesh(new THREE.PlaneGeometry(1.45,1.45),mat);
+  }
+  const mat=new THREE.MeshStandardMaterial({color:isIce?0x55ccff:0xff6b35,emissive:isIce?0x0088cc:0xff2a00,emissiveIntensity:1.0,roughness:0.55});
+  return new THREE.Mesh(new THREE.DodecahedronGeometry(0.52,0),mat);
+}
+function createProceduralAlienMesh() {
+  const isIce=levelConfigs[level].theme==='es';
+  const mat=new THREE.MeshStandardMaterial({color:isIce?0x00e5ff:0xff2a55,emissive:isIce?0x0099cc:0xff0044,emissiveIntensity:0.8,roughness:0.3});
+  const mesh=new THREE.Mesh(new THREE.SphereGeometry(0.44,14,14),mat);
+  const eyeMat=new THREE.MeshBasicMaterial({color:0xffffff});
+  const eL=new THREE.Mesh(new THREE.SphereGeometry(0.11,8,8),eyeMat);eL.position.set(-0.14,0.1,0.36);
+  const eR=eL.clone();eR.position.x=0.14;
+  mesh.add(eL,eR);return mesh;
+}
+// Alien Lv 4 (Planet Kristal Es): sprite dari aset temanmu di
+// "Assets/aset alien/" (alien, alien2, alien3 ungu + bogel hijau).
+// Dipilih acak tiap alien muncul; level lain tetap alien prosedural.
+let alienGlowTexShared=null;
+function getAlienGlowTexture() {
+  if(alienGlowTexShared)return alienGlowTexShared;
+  const cv=document.createElement('canvas');cv.width=128;cv.height=128;
+  const ctx=cv.getContext('2d');
+  const g=ctx.createRadialGradient(64,64,4,64,64,62);
+  g.addColorStop(0,'rgba(255,255,255,0.9)');g.addColorStop(0.45,'rgba(255,255,255,0.35)');g.addColorStop(1,'rgba(255,255,255,0)');
+  ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
+  const tex=new THREE.CanvasTexture(cv);tex.needsUpdate=true;
+  alienGlowTexShared=tex;return tex;
+}
+function createAlienSpriteTexture(img) {
+  const cleaned=cropAndCleanSprite(img); // buang background putih + crop rapat
+  const src=cleaned||img;
+  const tex=new THREE.CanvasTexture(src);
+  tex.encoding=THREE.sRGBEncoding;tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.needsUpdate=true;
+  return {tex:tex,aspect:src.width/src.height};
+}
+function createAlienMesh() {
+  if(level===3&&alienSpritesLv4.length){
+    const s=alienSpritesLv4[Math.floor(Math.random()*alienSpritesLv4.length)];
+    const H=1.5,W=H*s.aspect;
+    const mat=new THREE.MeshBasicMaterial({map:s.tex,transparent:true,alphaTest:0.05,side:THREE.DoubleSide,depthWrite:false});
+    const mesh=new THREE.Mesh(new THREE.PlaneGeometry(W,H),mat);
+    // Glow lembut di belakang alien biar pop dari nebula pink Lv 4
+    const glow=new THREE.Mesh(new THREE.PlaneGeometry(W*1.9,H*1.9),
+      new THREE.MeshBasicMaterial({map:getAlienGlowTexture(),color:s.name==='bogel'?0x44ff88:0xbb55ff,transparent:true,opacity:0.22,blending:THREE.AdditiveBlending,depthWrite:false}));
+    glow.position.z=-0.06;mesh.add(glow);
+    return mesh;
+  }
+  return createProceduralAlienMesh();
+}
+// Alien patroli Lv 4: 2 alien dari aset temanmu yang SELALU kelihatan
+// (tidak menunggu giliran spawn rintangan) di area kosong tengah layar
+// Planet Kristal Es, seperti UFO patroli di Lv 3. Di z=-1.2 di belakang
+// koin/rintangan biasa dan tidak bisa ditabrak — yang berbahaya tetap
+// alien rintangan dari sistem spawn (createAlienMesh di atas).
+const activePatrolAliens=[];
+const patrolAlienDefsLv4=[
+  {name:'alien',startX:-4.8,minX:-6.4,maxX:-3.2,offY:2.1, H:2.0, speed:1.3,phase:0},
+  {name:'bogel',startX:4.8, minX:3.2, maxX:6.4, offY:1.2, H:1.85,speed:1.7,phase:2.0}
+];
+function findAlienSprite(name) {
+  return alienSpritesLv4.find(s=>s.name===name)||alienSpritesLv4[0]||null;
+}
+function spawnLevel4PatrolAliens() {
+  patrolAlienDefsLv4.forEach(d=>{
+    const s=findAlienSprite(d.name);
+    const aspect=s?s.aspect:(d.name==='bogel'?0.83:0.72);
+    const mat=new THREE.MeshBasicMaterial({map:s?s.tex:null,transparent:true,opacity:s?1:0,alphaTest:0.05,side:THREE.DoubleSide,depthWrite:false});
+    const m=new THREE.Mesh(new THREE.PlaneGeometry(d.H*aspect,d.H),mat);
+    m.position.set(d.startX,camera.position.y+d.offY,-1.2);scene.add(m);
+    const glowSize=Math.max(d.H*aspect,d.H)*1.8;
+    const glow=new THREE.Mesh(new THREE.PlaneGeometry(glowSize,glowSize),
+      new THREE.MeshBasicMaterial({map:getAlienGlowTexture(),color:d.name==='bogel'?0x44ff88:0xbb55ff,transparent:true,opacity:0.32,blending:THREE.AdditiveBlending,depthWrite:false}));
+    glow.position.set(d.startX,camera.position.y+d.offY,-1.32);scene.add(glow);
+    activePatrolAliens.push({mesh:m,glowMesh:glow,name:d.name,x:d.startX,vx:d.speed,minX:d.minX,maxX:d.maxX,offY:d.offY,phase:d.phase});
+  });
+}
+function updateLevel4PatrolAliens(dt) {
+  if(level!==3)return; // alien patroli hanya di Level 4 (Planet Kristal Es)
+  for(const a of activePatrolAliens){
+    const s=findAlienSprite(a.name);
+    if(s&&a.mesh.material.map!==s.tex){a.mesh.material.map=s.tex;a.mesh.material.opacity=1;a.mesh.material.needsUpdate=true;}
+    a.x+=a.vx*dt;
+    if(a.x>a.maxX){a.x=a.maxX;a.vx=-Math.abs(a.vx);}
+    if(a.x<a.minX){a.x=a.minX;a.vx=Math.abs(a.vx);}
+    const bobY=Math.sin(playerState.elapsedTime*2.0+a.phase)*0.16;
+    a.mesh.position.set(a.x,camera.position.y+a.offY+bobY,-1.2);
+    if(a.glowMesh){a.glowMesh.position.set(a.x,camera.position.y+a.offY+bobY,-1.32);a.glowMesh.rotation.z=a.mesh.rotation.z;}
+    a.mesh.scale.x=a.vx>0?1:-1; // hadap arah gerak patroli
+    a.mesh.rotation.z+=((-a.vx*0.04)-a.mesh.rotation.z)*Math.min(1,6*dt);
+  }
+}
+
+// ================= LEVEL 5: ALIEN RAKSASA + UFO PENEMBAK + ASTEROID LATAR =================
+// Sesuai preview yang di-acc temanmu (Assets/preview-lv5-alien-raksasa-ufo.png):
+// - Alien raksasa "alien2.jpeg" 3x astronot di kanan layar (latar z=-1.2,
+//   badannya tidak bisa ditabrak) yang sesekali ngelempar meteor ke arah
+//   tengah — meteornya rintangan sungguhan, didahului glow peringatan.
+// - UFO "ufo2.jpeg" (folder aset pesawat ufo) di kiri-atas yang menembak
+//   bolt cyan ke posisi astronot; boltnya rintangan sungguhan, didahului
+//   glow muzzle 0,5 detik. UFO sebelumnya (ufo.jpeg) tetap dimuat sebagai
+//   cadangan tekstur bila ufo2 belum termuat.
+// - Asteroid kecil latar (parallax) sebagai dekorasi pengisi ruang.
+const activeUfoLv5=[],activeBgAsteroids=[],activeGiantAlienLv5=[],activeUfoBolts=[];
+let bgAsteroidTimer=1.2,bossPhaseShown=1;
+function spawnLevel5Decor() {
+  bgAsteroidTimer=1.2;bossPhaseShown=1;
+  // Alien raksasa 3x astronot (astronot H=2,7 -> alien H=8,1), sisi kanan.
+  const gs=findAlienSprite('alien2');
+  const gAspect=gs?gs.aspect:0.73, gH=8.1, gW=gH*gAspect;
+  const gMat=new THREE.MeshBasicMaterial({map:gs?gs.tex:null,transparent:true,opacity:gs?1:0,alphaTest:0.05,side:THREE.DoubleSide,depthWrite:false});
+  const gm=new THREE.Mesh(new THREE.PlaneGeometry(gW,gH),gMat);
+  gm.position.set(6.3,camera.position.y+0.3,-1.2);scene.add(gm);
+  const gGlow=new THREE.Mesh(new THREE.PlaneGeometry(gW*1.35,gH*1.25),
+    new THREE.MeshBasicMaterial({map:getAlienGlowTexture(),color:0xbb55ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+  gGlow.position.set(6.3,camera.position.y+0.3,-1.32);scene.add(gGlow);
+  // Glow di titik lempar (tepi kiri badan alien) — peringatan yang terlihat jelas
+  const handGlow=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),
+    new THREE.MeshBasicMaterial({map:getAlienGlowTexture(),color:0xdd77ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+  handGlow.position.set(6.3-gW/2-0.2,camera.position.y+0.9,-1.0);handGlow.visible=false;scene.add(handGlow);
+  activeGiantAlienLv5.push({mesh:gm,glowMesh:gGlow,handGlowMesh:handGlow,x:6.3,vx:0.7,minX:5.4,maxX:7.0,offY:0.3,phase:0.9,W:gW,H:gH,dropTimer:3.5,telegraphT:0,pendingDrops:0,dropDelayT:0});
+  // UFO penembak di kiri-atas (pakai ufo2.jpeg seperti preview).
+  const uW=4.4,uH=uW/(ufoLv5Aspect||1.86);
+  const uTex=ufo2Tex||ufoLv5Tex;
+  const uMat=new THREE.MeshBasicMaterial({map:uTex,transparent:true,opacity:uTex?1:0,alphaTest:0.05,side:THREE.DoubleSide,depthWrite:false});
+  const um=new THREE.Mesh(new THREE.PlaneGeometry(uW,uH),uMat);
+  um.position.set(-5.0,camera.position.y+3.3,-1.2);scene.add(um);
+  const muzzle=new THREE.Mesh(new THREE.PlaneGeometry(1.3,1.3),
+    new THREE.MeshBasicMaterial({map:getAlienGlowTexture(),color:0x55ddff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
+  muzzle.position.set(-5.0,camera.position.y+3.3-uH/2,-1.05);muzzle.visible=false;scene.add(muzzle);
+  activeUfoLv5.push({mesh:um,glowMesh:muzzle,x:-5.0,vx:1.2,minX:-6.0,maxX:-3.8,offY:3.3,phase:1.3,W:uW,H:uH,shotTimer:2.5,telegraphT:0,burstLeft:0,burstTimer:0});
+}
+function spawnMeteorFromGiantAlien(a) {
+  const m=createMeteorMesh();
+  const mx=Math.max(-PLAY_HALF_WIDTH+0.5,a.x-a.W/2-0.2),my=a.mesh.position.y+0.6;
+  m.position.set(mx,my,0.3);scene.add(m);
+  activeMeteors.push({mesh:m,x:mx,y:my,r:0.58,vx:-(1.4+Math.random()*0.8),vy:-(1.1+Math.random()*0.6)});
+}
+function spawnUfoBolt(u) {
+  const fromX=u.x,fromY=u.mesh.position.y-u.H/2+0.15;
+  const pvY=camera.position.y-2.3+playerState.offsetY;
+  // Bidik ke posisi astronot + sedikit prediksi arah gerak horizontalnya
+  const aimX=Math.max(-PLAY_HALF_WIDTH,Math.min(PLAY_HALF_WIDTH,playerState.x+(playerState.targetX-playerState.x)*0.6));
+  const dx=aimX-fromX,dy=pvY-fromY,len=Math.hypot(dx,dy)||1,sp=6.8;
+  const mat=new THREE.MeshBasicMaterial({color:0x9df6ff});
+  const m=new THREE.Mesh(new THREE.SphereGeometry(0.28,10,10),mat);
+  const glow=new THREE.Mesh(new THREE.PlaneGeometry(1.25,1.25),
+    new THREE.MeshBasicMaterial({map:getAlienGlowTexture(),color:0x55ddff,transparent:true,opacity:0.55,blending:THREE.AdditiveBlending,depthWrite:false}));
+  glow.position.z=-0.05;m.add(glow);
+  m.position.set(fromX,fromY,0.35);scene.add(m);
+  activeUfoBolts.push({mesh:m,x:fromX,y:fromY,vx:dx/len*sp,vy:dy/len*sp,age:0});
+}
+// Pengaman fair last-boss: serangan boss ditunda selama masih ada rintangan
+// numpuk di zona dekat astronot, jadi tidak pernah menyerang di tengah
+// kerumunan rintangan yang sudah datang. Sulit, tapi masih bisa dihindari.
+function bossShotClear() {
+  const pvY=camera.position.y-2.3+playerState.offsetY;
+  const threats=[...activeMoons,...activeMeteors,...activeAliens,...activeUfoBolts];
+  for(const o of threats){
+    if(Math.abs(o.x-playerState.x)<2.6&&o.y>pvY-0.5&&o.y<pvY+4.5)return false;
+  }
+  return true;
+}
+function updateLevel5Decor(dt) {
+  if(level!==4)return; // fitur Lv5 ini hanya di Level 5 (Stasiun Luar Angkasa)
+  const pvY=camera.position.y-2.3+playerState.offsetY;
+  // Fase last boss berdasarkan progres koin: 1 (<40%), 2 (40-75%), 3 (75%+)
+  const bossPct=Math.min(1,playerState.coins/levelConfigs[4].targetCoins);
+  const phase=bossPct<0.4?1:(bossPct<0.75?2:3);
+  if(phase!==bossPhaseShown){
+    bossPhaseShown=phase;
+    if(phase===2)showFloatingText(playerState.x,pvY+2.2,'SEMAKIN AGRESIF!','#ffaa00');
+    if(phase===3)showFloatingText(playerState.x,pvY+2.2,'SERANGAN TERAKHIR!','#ff4d6d');
+  }
+  // Alien raksasa: hover pelan di kanan + lempar meteor ber-telegraph glow
+  for(const a of activeGiantAlienLv5){
+    const s=findAlienSprite('alien2');
+    if(s&&a.mesh.material.map!==s.tex){a.mesh.material.map=s.tex;a.mesh.material.opacity=1;a.mesh.material.needsUpdate=true;}
+    a.x+=a.vx*dt;
+    if(a.x>a.maxX){a.x=a.maxX;a.vx=-Math.abs(a.vx);}
+    if(a.x<a.minX){a.x=a.minX;a.vx=Math.abs(a.vx);}
+    const bobY=Math.sin(playerState.elapsedTime*1.4+a.phase)*0.22;
+    a.mesh.position.set(a.x,camera.position.y+a.offY+bobY,-1.2);
+    a.glowMesh.position.set(a.x,camera.position.y+a.offY+bobY,-1.32);
+    if(a.telegraphT>0){
+      a.telegraphT-=dt;
+      a.glowMesh.material.opacity=0.25+0.3*Math.abs(Math.sin(playerState.elapsedTime*24));
+      a.handGlowMesh.visible=true;
+      a.handGlowMesh.material.opacity=0.35+0.45*Math.abs(Math.sin(playerState.elapsedTime*26));
+      a.handGlowMesh.position.set(Math.max(-PLAY_HALF_WIDTH+0.5,a.x-a.W/2-0.2),a.mesh.position.y+0.6,-1.0);
+      const pulse=1+0.02*Math.sin(playerState.elapsedTime*26);
+      a.mesh.scale.set(pulse,pulse,1);
+      if(a.telegraphT<=0){
+        a.glowMesh.material.opacity=0;a.handGlowMesh.visible=false;a.handGlowMesh.material.opacity=0;
+        a.mesh.scale.set(1,1,1);
+        spawnMeteorFromGiantAlien(a);
+        a.pendingDrops=phase>=3?2:1;a.dropDelayT=0.45; // meteor berikutnya menyusul sebentar
+        a.dropTimer=phase>=3?(3.8+Math.random()*1.0):(phase===2?(4.6+Math.random()*1.2):(5.5+Math.random()*1.5));
+      }
+    }else{
+      a.glowMesh.material.opacity=phase>=3?0.14:0; // aura enrage fase terakhir
+      a.dropTimer-=dt;
+      if(a.dropTimer<=0){
+        const falling=activeMeteors.filter(m=>m.vy).length;
+        if(bossShotClear()&&falling<3)a.telegraphT=0.6;else a.dropTimer=0.4;
+      }
+    }
+    if(a.pendingDrops>0){
+      a.dropDelayT-=dt;
+      if(a.dropDelayT<=0){spawnMeteorFromGiantAlien(a);a.pendingDrops--;a.dropDelayT=0.45;}
+    }
+  }
+  // UFO penembak: patroli kiri-atas + tembak bolt ber-telegraph muzzle
+  for(const u of activeUfoLv5){
+    const real=ufo2Tex||ufoLv5Tex;
+    if(real&&u.mesh.material.map!==real){u.mesh.material.map=real;u.mesh.material.opacity=1;u.mesh.material.needsUpdate=true;}
+    u.mesh.material.color.setHex(phase>=3?0xffc9a3:0xffffff); // tint enrage fase terakhir
+    u.x+=u.vx*dt;
+    if(u.x>u.maxX){u.x=u.maxX;u.vx=-Math.abs(u.vx);}
+    if(u.x<u.minX){u.x=u.minX;u.vx=Math.abs(u.vx);}
+    const bobY=Math.sin(playerState.elapsedTime*1.8+u.phase)*0.15;
+    u.mesh.position.set(u.x,camera.position.y+u.offY+bobY,-1.2);
+    u.mesh.scale.x=u.vx>0?1:-1;
+    u.mesh.rotation.z+=((-u.vx*0.04)-u.mesh.rotation.z)*Math.min(1,6*dt);
+    u.glowMesh.position.set(u.x,u.mesh.position.y-u.H/2+0.1,-1.05);
+    u.glowMesh.rotation.z=u.mesh.rotation.z;
+    if(u.telegraphT>0){
+      u.telegraphT-=dt;
+      u.glowMesh.visible=true;
+      u.glowMesh.material.opacity=0.35+0.45*Math.abs(Math.sin(playerState.elapsedTime*28));
+      const pulse=1+0.05*Math.sin(playerState.elapsedTime*30);
+      u.mesh.scale.set((u.vx>0?1:-1)*pulse,pulse,1);
+      if(u.telegraphT<=0){
+        u.glowMesh.visible=false;u.glowMesh.material.opacity=0;
+        u.mesh.scale.set(u.vx>0?1:-1,1,1);
+        spawnUfoBolt(u);
+        u.burstLeft=phase>=3?3:2;u.burstTimer=0.35; // burst 3 bolt (fase akhir: 4 bolt)
+        u.shotTimer=phase>=3?(2.7+Math.random()*0.9):(phase===2?(3.4+Math.random()*1.0):(4.5+Math.random()*1.5));
+      }
+    }else{
+      u.shotTimer-=dt;
+      if(u.shotTimer<=0){
+        if(bossShotClear()&&activeUfoBolts.length<5)u.telegraphT=0.5;else u.shotTimer=0.4;
+      }
+    }
+    if(u.burstLeft>0){
+      u.burstTimer-=dt;
+      if(u.burstTimer<=0){spawnUfoBolt(u);u.burstLeft--;u.burstTimer=0.35;}
+    }
+  }
+  // Bolt UFO: gerak lurus ke posisi astronot saat ditembakkan, bisa ditabrak
+  for(let i=activeUfoBolts.length-1;i>=0;i--){
+    const b=activeUfoBolts[i];b.age+=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
+    b.mesh.position.set(b.x,b.y,0.35);
+    let dead=b.age>4||b.y<camera.position.y-9.5||Math.abs(b.x)>10.5;
+    if(!dead&&playerState.invuln<=0&&Math.hypot(playerState.x-b.x,pvY-b.y)<0.72){
+      onPlayerHit();dead=true;
+      scene.remove(b.mesh);activeUfoBolts.splice(i,1);
+      if(gameState!=='playing')return;
+      continue;
+    }
+    if(dead){scene.remove(b.mesh);activeUfoBolts.splice(i,1);}
+  }
+  // Asteroid latar kecil (parallax, dekorasi saja — tidak masuk activeMeteors)
+  bgAsteroidTimer-=dt;
+  if(bgAsteroidTimer<=0){
+    bgAsteroidTimer=2.2+Math.random()*1.8;
+    const m=createMeteorMesh();const sc=0.35+Math.random()*0.25;m.scale.set(sc,sc,1);
+    const ax=(Math.random()*2-1)*7,ay=camera.position.y+7;
+    m.position.set(ax,ay,-3.5);scene.add(m);
+    activeBgAsteroids.push({mesh:m,x:ax,y:ay,vy:-(0.4+Math.random()*0.5),rot:(Math.random()-0.5)*1.2});
+  }
+  for(let i=activeBgAsteroids.length-1;i>=0;i--){
+    const a=activeBgAsteroids[i];a.y+=a.vy*dt;a.mesh.position.y=a.y;a.mesh.rotation.z+=a.rot*dt;
+    if(a.y<camera.position.y-9){scene.remove(a.mesh);activeBgAsteroids.splice(i,1);}
+  }
+}
+
+// ================= UFO LEVEL 3 (2 pesawat patroli + meteor drop) =================
+// Gambar UFO diambil dari aset temanmu di folder "Assets/aset pesawat ufo/":
+// UFO 1 = ufo3.jpeg (kuning emas), UFO 2 = ufo2.jpeg (ada pilot aliennya).
+// Background putihnya dibuang loader (cropAndCleanSprite) seperti karakter.
+// Penempatan: area kosong tengah-atas layar Lv 3 (Planet Badai Merah).
+// UFO 1 patroli kiri-tengah, UFO 2 patroli kanan-tengah sebelum Saturnus.
+// Keduanya di z=-1.2 (di belakang koin/rintangan biasa). UFO-nya sendiri
+// tidak bisa ditabrak, tapi tiap UFO sesekali nge-drop 1 meteor:
+// beam peringatan berkedip 0,55 detik dulu, baru meteor jatuh pelan.
+const ufoDefsLv3=[
+  {texIdx:1,startX:-3.4,minX:-5.4,maxX:-1.8,offY:3.05,width:2.9,beamColor:0xffaa00,speed:1.4,phase:0,  firstDrop:4.5},
+  {texIdx:2,startX:2.6, minX:1.2, maxX:4.6, offY:2.2, width:2.6,beamColor:0x39ffcc,speed:1.9,phase:2.1,firstDrop:2.4}
+];
+let ufoTexAspect=2.6; // lebar/tinggi tekstur UFO hasil crop, diperbarui saat aset termuat
+function createUfoTextureFromImage(img) {
+  const cleaned=cropAndCleanSprite(img); // buang background putih + crop rapat ke badan UFO
+  const src=cleaned||img;
+  ufoTexAspect=src.width/src.height;
+  const tex=new THREE.CanvasTexture(src);
+  tex.encoding=THREE.sRGBEncoding;tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.needsUpdate=true;return tex;
+}
+function createUfoMesh(texIdx,width,saucerH) {
+  const map=texIdx===1?ufo1Tex:ufo2Tex;
+  const mat=new THREE.MeshBasicMaterial({map:map,transparent:true,opacity:map?1:0,alphaTest:0.03,side:THREE.DoubleSide,depthWrite:false});
+  return new THREE.Mesh(new THREE.PlaneGeometry(width,saucerH),mat);
+}
+function spawnLevel3Ufos() {
+  ufoDefsLv3.forEach(d=>{
+    const saucerH=d.width/ufoTexAspect;
+    const saucer=createUfoMesh(d.texIdx,d.width,saucerH);
+    // Beam peringatan meteor drop (anak dari grup UFO, ikut bergerak/berputar)
+    const beamMat=new THREE.MeshBasicMaterial({color:d.beamColor,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
+    const beam=new THREE.Mesh(new THREE.PlaneGeometry(0.8,1.35),beamMat);
+    beam.position.set(0,-saucerH/2-0.55,0.15);beam.visible=false;
+    const grp=new THREE.Group();grp.add(saucer,beam);
+    grp.position.set(d.startX,camera.position.y+d.offY,-1.2);scene.add(grp);
+    activeUfos.push({mesh:grp,saucerMesh:saucer,beamMesh:beam,texIdx:d.texIdx,x:d.startX,vx:d.speed,minX:d.minX,maxX:d.maxX,offY:d.offY,phase:d.phase,saucerH:saucerH,dropTimer:d.firstDrop,telegraphT:0});
+  });
+}
+function spawnMeteorFromUfo(u) {
+  const m=createMeteorMesh();
+  const mx=Math.max(-PLAY_HALF_WIDTH+0.5,Math.min(PLAY_HALF_WIDTH-0.5,u.x));
+  const my=u.mesh.position.y-u.saucerH/2-0.35; // lepas persis dari bawah badan UFO
+  m.position.set(mx,my,0.3);scene.add(m);
+  activeMeteors.push({mesh:m,x:mx,y:my,r:0.58,vx:(Math.random()>0.5?1:-1)*(0.6+Math.random()*0.8),vy:-(1.0+Math.random()*0.5)});
+}
+function updateLevel3Ufos(dt) {
+  if(level!==2)return; // UFO hanya di Level 3 (planet Badai Merah)
+  for(const u of activeUfos){
+    const real=u.texIdx===1?ufo1Tex:ufo2Tex;
+    if(real&&u.saucerMesh.material.map!==real){u.saucerMesh.material.map=real;u.saucerMesh.material.opacity=1;u.saucerMesh.material.needsUpdate=true;}
+    u.x+=u.vx*dt;
+    if(u.x>u.maxX){u.x=u.maxX;u.vx=-Math.abs(u.vx);}
+    if(u.x<u.minX){u.x=u.minX;u.vx=Math.abs(u.vx);}
+    const bobY=Math.sin(playerState.elapsedTime*2.2+u.phase)*0.18;
+    u.mesh.position.set(u.x,camera.position.y+u.offY+bobY,-1.2);
+    u.mesh.rotation.z+=((-u.vx*0.05)-u.mesh.rotation.z)*Math.min(1,6*dt);
+    // Siklus meteor drop: hitung mundur -> beam peringatan 0,55 dtk -> meteor jatuh
+    if(u.telegraphT>0){
+      u.telegraphT-=dt;
+      u.beamMesh.visible=true;
+      u.beamMesh.material.opacity=0.3+0.5*Math.abs(Math.sin(playerState.elapsedTime*28));
+      const pulse=1+0.07*Math.sin(playerState.elapsedTime*30);
+      u.saucerMesh.scale.set(pulse,pulse,1);
+      if(u.telegraphT<=0){
+        u.beamMesh.visible=false;u.beamMesh.material.opacity=0;
+        u.saucerMesh.scale.set(1,1,1);
+        spawnMeteorFromUfo(u);
+        u.dropTimer=6+Math.random()*2.5;
+      }
+    }else{
+      u.dropTimer-=dt;
+      if(u.dropTimer<=0)u.telegraphT=0.55;
+    }
+  }
+}
+
+// ================= LEVEL CONFIG =================
+let gameState='menu';
+let level=0;
+const levelConfigs=[
+  {name:'Planet Merah',targetCoins:50,bgColor:0x1d062e,fogColor:0x260722,planetColor:0xff4d6d,startSpeed:3.6,maxSpeed:8.5,useBgTex:'level1',theme:'merah'},
+  {name:'Planet Es',targetCoins:75,bgColor:0x051633,fogColor:0x072042,planetColor:0x00f5d4,startSpeed:3.9,maxSpeed:9.2,useBgTex:'level2',theme:'es'},
+  {name:'Planet Badai Merah',targetCoins:100,bgColor:0x2b2608,fogColor:0x3a3010,planetColor:0xffcc00,startSpeed:4.2,maxSpeed:10.0,useBgTex:'level3',theme:'merah'},
+  {name:'Planet Kristal Es',targetCoins:130,bgColor:0x330a2e,fogColor:0x450d3d,planetColor:0xff66cc,startSpeed:4.5,maxSpeed:10.8,useBgTex:'level4',theme:'es'},
+  {name:'Stasiun Luar Angkasa',targetCoins:160,bgColor:0x050a24,fogColor:0x0a1030,planetColor:0x39ff14,startSpeed:4.6,maxSpeed:11.0,useBgTex:'level5',theme:'merah'}
+];
+
+const playerState={x:0,targetX:0,offsetY:0,targetOffsetY:0,hp:MAX_LIVES,invuln:0,flightY:0,currentSpeed:3.6,elapsedTime:0,coins:0};
+let backdropPlanet=null,nextSpawnY=10,meteorSpawnTimer=5.0,extraLifeSpawnTimer=7.0;
+
+const keys={};let pointerDown=false;
+window.addEventListener('keydown',e=>{
+  const k=e.key.toLowerCase();keys[k]=true;
+  if(k==='escape'||k==='p'){if(gameState==='playing')pauseGame();else if(gameState==='paused')resumeGame();return;}
+  if(['arrowleft','arrowright','arrowup','arrowdown','a','d','w','s',' '].includes(k))e.preventDefault();
+});
+window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
+
+function handlePointerPosition(clientX,clientY) {
+  const rect=renderer.domElement.getBoundingClientRect();
+  const nx=((clientX-rect.left)/rect.width)*2-1,ny=1-((clientY-rect.top)/rect.height)*2;
+  playerState.targetX=Math.max(-PLAY_HALF_WIDTH,Math.min(PLAY_HALF_WIDTH,nx*(PLAY_HALF_WIDTH+0.2)));
+  playerState.targetOffsetY=Math.max(MIN_OFFSET_Y,Math.min(MAX_OFFSET_Y,ny*2.8-0.1));
+}
+renderer.domElement.addEventListener('pointerdown',e=>{if(gameState!=='playing')return;pointerDown=true;handlePointerPosition(e.clientX,e.clientY);});
+window.addEventListener('pointermove',e=>{if(!pointerDown||gameState!=='playing')return;handlePointerPosition(e.clientX,e.clientY);});
+window.addEventListener('pointerup',()=>pointerDown=false);
+
+function clearObjects() {
+  [...activeCoins,...activeMoons,...activeMeteors,...activeAliens,...activeExtraLives,...activeUfos,...activePatrolAliens,...activeUfoLv5,...activeBgAsteroids,...activeGiantAlienLv5,...activeUfoBolts].forEach(o=>{if(o.mesh&&o.mesh.parent)scene.remove(o.mesh);});
+  activePatrolAliens.forEach(a=>{if(a.glowMesh&&a.glowMesh.parent)scene.remove(a.glowMesh);});
+  activeGiantAlienLv5.forEach(a=>{if(a.glowMesh&&a.glowMesh.parent)scene.remove(a.glowMesh);if(a.handGlowMesh&&a.handGlowMesh.parent)scene.remove(a.handGlowMesh);});
+  activeUfoLv5.forEach(u=>{if(u.glowMesh&&u.glowMesh.parent)scene.remove(u.glowMesh);});
+  activeCoins.length=0;activeMoons.length=0;activeMeteors.length=0;activeAliens.length=0;activeExtraLives.length=0;activeUfos.length=0;activePatrolAliens.length=0;activeUfoLv5.length=0;activeBgAsteroids.length=0;activeGiantAlienLv5.length=0;activeUfoBolts.length=0;
+  clearFlameSparks();
+  if(backdropPlanet&&backdropPlanet.parent)scene.remove(backdropPlanet);
+}
+
+function startGame(startLvl=0) {
+  document.getElementById('start-screen').classList.add('hidden');
+  document.getElementById('result-screen').classList.add('hidden');
+  document.getElementById('win-screen').classList.add('hidden');
+  document.getElementById('pause-screen').classList.add('hidden');
+  document.getElementById('btn-pause-hud').style.display='block';
+  level=startLvl;playerState.hp=MAX_LIVES;gameState='playing';loadLevel(level);
+}
+function pauseGame() { if(gameState!=='playing')return;gameState='paused';pointerDown=false;document.getElementById('pause-screen').classList.remove('hidden'); }
+function resumeGame() { if(gameState!=='paused')return;gameState='playing';document.getElementById('pause-screen').classList.add('hidden'); }
+function goHome() {
+  clearObjects();gameState='menu';
+  document.getElementById('btn-pause-hud').style.display='none';
+  ['pause-screen','result-screen','win-screen'].forEach(id=>document.getElementById(id).classList.add('hidden'));
+  document.getElementById('start-screen').classList.remove('hidden');
+  document.getElementById('progress-bar').style.width='0%';
+  document.getElementById('progress-label').innerText='Progres Portal: 0%';
+  scene.background=new THREE.Color(0x0b0524);
+}
+function restartCurrentLevel() {
+  document.getElementById('pause-screen').classList.add('hidden');
+  document.getElementById('result-screen').classList.add('hidden');
+  playerState.hp=MAX_LIVES;gameState='playing';loadLevel(level);
+}
+function nextLevel() {
+  document.getElementById('result-screen').classList.add('hidden');
+  const next=level+1;
+  if(next<levelConfigs.length){level=next;playerState.hp=MAX_LIVES;gameState='playing';loadLevel(level);}
+  else{gameState='win';document.getElementById('btn-pause-hud').style.display='none';document.getElementById('win-screen').classList.remove('hidden');}
+}
+
+function loadLevel(lvl) {
+  clearObjects();
+  const cfg=levelConfigs[lvl];
+  applyLevelBackground();
+  playerState.x=0;playerState.targetX=0;playerState.offsetY=0;playerState.targetOffsetY=0;
+  playerState.flightY=0;playerState.elapsedTime=0;playerState.currentSpeed=cfg.startSpeed;
+  playerState.invuln=90;playerState.coins=0;
+  nextSpawnY=10.5;meteorSpawnTimer=5.0;extraLifeSpawnTimer=7.0;
+  camera.position.set(0,4.2,10.4);camera.lookAt(0,4.2,0);
+  playerGroup.position.set(0,4.2-2.3,0);
+
+  const isIce=cfg.theme==='es';
+  const planetTex=isIce?(moonIceTex||moonRedTex):moonRedTex;
+  let pMat;
+  if(planetTex){
+    pMat=new THREE.MeshStandardMaterial({map:planetTex,emissiveMap:planetTex,emissive:isIce?0x2299cc:0xaa2222,emissiveIntensity:0.45,roughness:0.7,transparent:true,alphaTest:0.08});
+  }else{
+    pMat=new THREE.MeshStandardMaterial({color:cfg.planetColor,emissive:cfg.planetColor,emissiveIntensity:0.35,roughness:0.75});
+  }
+  backdropPlanet=new THREE.Mesh(new THREE.SphereGeometry(4.2,24,24),pMat);
+  backdropPlanet.position.set(-11.5,7,-26);scene.add(backdropPlanet);
+  if(lvl===2)spawnLevel3Ufos(); // Level 3: pasang 2 UFO patroli di tengah-atas
+  if(lvl===3)spawnLevel4PatrolAliens(); // Level 4: pasang 2 alien patroli (selalu kelihatan)
+  if(lvl===4)spawnLevel5Decor(); // Level 5: UFO latar + asteroid parallax pengisi ruang
+
+  document.getElementById('level-name').innerText=`Misi: Lv ${lvl+1} - ${cfg.name} (Target ${cfg.targetCoins} Koin)`;
+  updateHUD(true);updateEduBar();
+}
+
+function updateEduBar() {
+  const cfg=levelConfigs[level],rem=Math.max(0,cfg.targetCoins-playerState.coins);
+  document.getElementById('edu-bar').innerHTML=
+    `Lv ${level+1} ${cfg.name} | Koin: <span class="num">${playerState.coins}/${cfg.targetCoins}</span> `+
+    `(Kurang <span class="num">${rem}</span>) | Kecepatan: <span class="spd">${playerState.currentSpeed.toFixed(1)}x</span>`;
+}
+
+let lastHudHeartsKey='';
+function updateHUD(force=false) {
+  const cfg=levelConfigs[level];
+  const coinsText=`Koin: ${playerState.coins}/${cfg.targetCoins}`;
+  const elCoins=document.getElementById('hud-coins');
+  if(elCoins&&(force||elCoins.innerText!==coinsText))elCoins.innerText=coinsText;
+  const heartsKey=`${playerState.hp}_${heartVersion}`;
+  const elH=document.getElementById('hud-hearts');
+  if(elH&&(force||lastHudHeartsKey!==heartsKey)){
+    lastHudHeartsKey=heartsKey;let html='';
+    for(let i=0;i<MAX_LIVES;i++)html+=`<img src="${heartIconUrl}" class="hud-heart ${i<playerState.hp?'full':'empty'}" alt="nyawa">`;
+    elH.innerHTML=html;
+  }
+  const pct=Math.min(100,Math.round((playerState.coins/cfg.targetCoins)*100));
+  document.getElementById('progress-bar').style.width=pct+'%';
+  document.getElementById('progress-label').innerText=`Progres Portal Lv ${level+1} (${cfg.name}): ${pct}% (${playerState.coins}/${cfg.targetCoins} Koin)`;
+}
+
+function isObstacleSpotFree(ox,oy,waveObstacles,waveCoins,mO=2.4,mC=1.6) {
+  for(const o of waveObstacles)if(Math.hypot(ox-o.x,(oy-o.y)*0.85)<mO)return false;
+  const all=[...activeMoons,...activeMeteors,...activeAliens];
+  for(const o of all)if(Math.abs(o.y-oy)<3.6&&Math.abs(o.x-ox)<mO)return false;
+  for(const c of waveCoins)if(Math.hypot(ox-c.x,(oy-c.y)*0.85)<mC)return false;
+  for(const c of activeCoins)if(Math.abs(c.y-oy)<2.4&&Math.hypot(ox-c.x,(oy-c.y)*0.85)<mC)return false;
+  for(const l of activeExtraLives)if(Math.abs(l.y-oy)<2.2&&Math.hypot(ox-l.x,(oy-l.y)*0.85)<1.5)return false;
+  return true;
+}
+
+function spawnUpcomingObjects() {
+  const cfg=levelConfigs[level],camTop=camera.position.y+12;
+  const WIDE_LANES=[-6.2,-3.1,0,3.1,6.2];
+  while(nextSpawnY<camTop+11){
+    const timeFactor=Math.min(1,playerState.elapsedTime/45);
+    const coinFactor=Math.min(1,playerState.coins/cfg.targetCoins);
+    const distFactor=Math.min(1,(nextSpawnY-10.5)/320);
+    const levelFactor=level*0.09;
+    const difficulty=Math.min(1,Math.max(timeFactor*0.7,coinFactor*0.8,distFactor*0.85,levelFactor));
+    let branchCount=1,coinsPerBranch=3,waveGap=6.2;
+    if(difficulty<0.28){branchCount=1;coinsPerBranch=3;waveGap=6.2;}
+    else if(difficulty<0.58){branchCount=Math.random()<0.55?1:2;coinsPerBranch=3+Math.floor(Math.random()*2);waveGap=5.4;}
+    else{branchCount=2+(Math.random()<0.4?1:0);coinsPerBranch=4+Math.floor(Math.random()*2);waveGap=4.7;}
+    const shuffled=[...WIDE_LANES].sort(()=>Math.random()-0.5);
+    const waveCoins=[];
+    for(let b=0;b<branchCount;b++){
+      const laneX=shuffled[b],dirWave=Math.random()>0.5?1:-1;
+      for(let i=0;i<coinsPerBranch;i++){
+        const cm=createCoinMesh();
+        let cx=laneX+Math.sin(i*0.8)*0.42*dirWave;
+        cx=Math.max(-PLAY_HALF_WIDTH+0.4,Math.min(PLAY_HALF_WIDTH-0.4,cx));
+        const cy=nextSpawnY+i*0.85;
+        cm.position.set(cx,cy,0);scene.add(cm);
+        activeCoins.push({mesh:cm,x:cx,y:cy,r:0.42});waveCoins.push({x:cx,y:cy});
+      }
+    }
+    let obsCount=0;
+    if(difficulty>=0.20){
+      if(difficulty<0.38)obsCount=Math.random()<0.45?1:0;
+      else if(difficulty<0.62)obsCount=1+(Math.random()<0.45?1:0);
+      else obsCount=2+(Math.random()<0.55?1:0);
+    }
+    const waveObstacles=[],obsLaneOrder=[...WIDE_LANES].sort(()=>Math.random()-0.5);
+    for(let o=0;o<obsCount;o++){
+      let ox=0,oy=0,found=false;
+      for(let l=0;l<obsLaneOrder.length&&!found;l++){
+        const candX=obsLaneOrder[l]+(Math.random()-0.5)*0.7,candY=nextSpawnY+o*1.45+(Math.random()-0.5)*0.5;
+        if(isObstacleSpotFree(candX,candY,waveObstacles,waveCoins)){ox=candX;oy=candY;found=true;}
+      }
+      let tries=0;
+      while(!found&&tries<25){
+        tries++;
+        const candX=(Math.random()*2-1)*(PLAY_HALF_WIDTH-0.5),candY=nextSpawnY+o*1.45+(Math.random()-0.5)*0.8;
+        if(isObstacleSpotFree(candX,candY,waveObstacles,waveCoins)){ox=candX;oy=candY;found=true;}
+      }
+      if(!found)continue;
+      ox=Math.max(-PLAY_HALF_WIDTH+0.5,Math.min(PLAY_HALF_WIDTH-0.5,ox));
+      waveObstacles.push({x:ox,y:oy});
+      const tr=Math.random();
+      // Lv 4: alien dibuat sering muncul (50%); level lain seperti semula.
+      const kind=level===3?(tr<0.50?'alien':(tr<0.75?'moon':'meteor')):(tr<0.48?'moon':(tr<0.82?'meteor':'alien'));
+      if(kind==='moon'){const m=createMoonMesh();m.position.set(ox,oy,0);scene.add(m);activeMoons.push({mesh:m,x:ox,y:oy,r:0.74,rotSpd:0.015});}
+      else if(kind==='meteor'){const m=createMeteorMesh();m.position.set(ox,oy,0.3);scene.add(m);activeMeteors.push({mesh:m,x:ox,y:oy,r:0.58,vx:(Math.random()>0.5?1:-1)*(1.3+Math.random()*1.4)});}
+      else{const m=createAlienMesh();m.position.set(ox,oy,0.2);scene.add(m);activeAliens.push({mesh:m,x:ox,y:oy,r:0.46,vx:(Math.random()>0.5?1:-1)*(1.2+Math.random()*1.3)});}
+    }
+    if(activeExtraLives.length<2&&Math.random()<0.34){
+      for(let l=0;l<shuffled.length;l++){
+        const candX=shuffled[l],candY=nextSpawnY+1.2;
+        if(isObstacleSpotFree(candX,candY,waveObstacles,waveCoins,2.1,1.3)){
+          const lm=createExtraLifeMesh();lm.position.set(candX,candY,0.4);scene.add(lm);
+          activeExtraLives.push({mesh:lm,x:candX,y:candY,baseY:candY,phase:Math.random()*Math.PI*2});
+          break;
+        }
+      }
+    }
+    nextSpawnY+=waveGap;
+  }
+}
+
+function updateGame(dt) {
+  if(gameState!=='playing')return;
+  const cfg=levelConfigs[level];
+  playerState.elapsedTime+=dt;
+  const pc=Math.min(1,playerState.coins/cfg.targetCoins),pt=Math.min(1,playerState.elapsedTime/55);
+  const progress=Math.max(pc,pt*0.85);
+  const baseSpeed=cfg.startSpeed+(cfg.maxSpeed-cfg.startSpeed)*Math.pow(progress,1.2);
+  let moveDirX=0,moveDirY=0;
+  if(keys['arrowleft']||keys['a'])moveDirX-=1;
+  if(keys['arrowright']||keys['d'])moveDirX+=1;
+  if(keys['arrowup']||keys['w'])moveDirY+=1;
+  if(keys['arrowdown']||keys['s'])moveDirY-=1;
+  if(moveDirX!==0){playerState.x+=moveDirX*9.5*dt;playerState.targetX=playerState.x;}
+  else if(pointerDown)playerState.x+=(playerState.targetX-playerState.x)*Math.min(1,12*dt);
+  else playerState.x+=(playerState.targetX-playerState.x)*Math.min(1,10*dt);
+  playerState.x=Math.max(-PLAY_HALF_WIDTH,Math.min(PLAY_HALF_WIDTH,playerState.x));
+  if(moveDirY!==0){playerState.offsetY+=moveDirY*7.5*dt;playerState.offsetY=Math.max(MIN_OFFSET_Y,Math.min(MAX_OFFSET_Y,playerState.offsetY));playerState.targetOffsetY=playerState.offsetY;}
+  else playerState.offsetY+=(playerState.targetOffsetY-playerState.offsetY)*Math.min(1,12*dt);
+  playerState.currentSpeed=baseSpeed*(1+moveDirY*0.18);
+  playerState.flightY+=playerState.currentSpeed*dt;
+  if(playerState.invuln>0)playerState.invuln-=dt*60;
+  const targetCamY=4.2+playerState.flightY;
+  camera.position.y+=(targetCamY-camera.position.y)*Math.min(1,8*dt);
+  camera.position.x=playerState.x*0.12;
+  camera.lookAt(playerState.x*0.08,camera.position.y+0.3,0);
+  const playerVisualY=camera.position.y-2.3+playerState.offsetY;
+  playerGroup.position.set(playerState.x,playerVisualY,0);
+  if(playerSpriteMesh){
+    if(moveDirX<0)currentSpriteFlip=-1;else if(moveDirX>0)currentSpriteFlip=1;
+    playerSpriteMesh.scale.x=currentSpriteFlip;
+  }
+  const tiltZ=moveDirX!==0?-moveDirX*0.14:(playerState.targetX-playerState.x)*-0.04;
+  playerGroup.rotation.z+=(tiltZ-playerGroup.rotation.z)*Math.min(1,10*dt);
+  if(playerSpriteMesh)playerGroup.scale.set(1,1+Math.sin(playerState.flightY*4)*0.03,1);
+  updateThrusters(dt,moveDirY,progress);
+  starField.position.y=(playerState.flightY*0.45)%12;
+  spawnUpcomingObjects();
+  updateLevel3Ufos(dt);
+  updateLevel4PatrolAliens(dt);
+  updateLevel5Decor(dt);
+
+  if(playerState.elapsedTime>12&&playerState.coins>8){
+    meteorSpawnTimer-=dt;
+    if(meteorSpawnTimer<=0){
+      const su=Math.min(1,playerState.elapsedTime/50);
+      meteorSpawnTimer=1.8-su*0.95+Math.random()*0.5;
+      const fl=Math.random()>0.5,mx=fl?-8.5:8.5,my=camera.position.y+4.5+Math.random()*5.0;
+      const m=createMeteorMesh();m.position.set(mx,my,-1.5);scene.add(m);
+      activeMeteors.push({mesh:m,x:mx,y:my,r:0.58,vx:(fl?1:-1)*(5.0+Math.random()*2.8)});
+    }
+  }
+  for(let i=activeCoins.length-1;i>=0;i--){
+    const c=activeCoins[i];c.mesh.rotation.y+=0.07;
+    if(c.y<camera.position.y-8){scene.remove(c.mesh);activeCoins.splice(i,1);continue;}
+    if(Math.abs(playerState.x-c.x)<0.95&&Math.abs(playerVisualY-c.y)<0.92){
+      playerState.coins++;updateHUD();updateEduBar();
+      scene.remove(c.mesh);activeCoins.splice(i,1);
+      if(playerState.coins>=cfg.targetCoins){showResultModal(true);return;}
+    }
+  }
+  for(let i=activeExtraLives.length-1;i>=0;i--){
+    const el=activeExtraLives[i];el.phase+=dt*4;
+    const bob=Math.sin(el.phase)*0.14;
+    el.mesh.position.y=el.baseY+bob;
+    const sc=1+Math.sin(el.phase*1.5)*0.07;el.mesh.scale.set(sc,sc,1);
+    if(el.y<camera.position.y-8.5){scene.remove(el.mesh);activeExtraLives.splice(i,1);continue;}
+    if(Math.abs(playerState.x-el.x)<0.95&&Math.abs(playerVisualY-(el.baseY+bob))<1.0){
+      scene.remove(el.mesh);activeExtraLives.splice(i,1);
+      if(playerState.hp<MAX_LIVES){playerState.hp++;updateHUD(true);showFloatingText(playerState.x,playerVisualY+1.2,'+1 NYAWA','#ff4d6d');}
+      else{playerState.coins=Math.min(cfg.targetCoins,playerState.coins+10);updateHUD(true);updateEduBar();showFloatingText(playerState.x,playerVisualY+1.2,'NYAWA PENUH → +10 KOIN','#ffd60a');
+        if(playerState.coins>=cfg.targetCoins){showResultModal(true);return;}}
+    }
+  }
+  for(let i=activeMoons.length-1;i>=0;i--){
+    const m=activeMoons[i];m.mesh.rotation.z+=m.rotSpd;
+    if(m.y<camera.position.y-9){scene.remove(m.mesh);activeMoons.splice(i,1);continue;}
+    if(playerState.invuln<=0){const d=Math.hypot(playerState.x-m.x,playerVisualY-m.y);if(d<0.72+m.r-0.32){onPlayerHit();if(gameState!=='playing')return;}}
+  }
+  for(let i=activeMeteors.length-1;i>=0;i--){
+    const mt=activeMeteors[i];mt.x+=mt.vx*dt;mt.mesh.position.x=mt.x;mt.mesh.rotation.z+=0.05;
+    if(mt.vy){mt.y+=mt.vy*dt;mt.mesh.position.y=mt.y;} // meteor drop dari UFO Lv3 jatuh ke bawah
+    if(mt.y<camera.position.y-9||Math.abs(mt.x)>9.8){scene.remove(mt.mesh);activeMeteors.splice(i,1);continue;}
+    if(playerState.invuln<=0){const d=Math.hypot(playerState.x-mt.x,playerVisualY-mt.y);if(d<0.72+mt.r-0.32){onPlayerHit();scene.remove(mt.mesh);activeMeteors.splice(i,1);if(gameState!=='playing')return;}}
+  }
+  for(let i=activeAliens.length-1;i>=0;i--){
+    const al=activeAliens[i];al.x+=al.vx*dt;al.mesh.position.x=al.x;al.mesh.scale.x=al.vx>0?1:-1; // hadap arah gerak (sprite Lv4)
+    if(al.y<camera.position.y-9||Math.abs(al.x)>9.8){scene.remove(al.mesh);activeAliens.splice(i,1);continue;}
+    if(playerState.invuln<=0){const d=Math.hypot(playerState.x-al.x,playerVisualY-al.y);if(d<0.72+al.r-0.32){onPlayerHit();scene.remove(al.mesh);activeAliens.splice(i,1);if(gameState!=='playing')return;}}
+  }
+  updateHUD();
+}
+
+const floatingTexts=[];
+function showFloatingText(x,y,text,color) {
+  const cv=document.createElement('canvas');cv.width=320;cv.height=64;
+  const ctx=cv.getContext('2d');
+  ctx.font='bold 26px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.lineWidth=5;ctx.strokeStyle='#000';ctx.strokeText(text,160,32);
+  ctx.fillStyle=color||'#fff';ctx.fillText(text,160,32);
+  const tex=new THREE.CanvasTexture(cv);tex.encoding=THREE.sRGBEncoding;tex.needsUpdate=true;
+  const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:tex,transparent:true,depthWrite:false}));
+  sp.scale.set(3.4,0.75,1);sp.position.set(x,y,0.8);scene.add(sp);
+  let age=0;const life=0.9,startY=y;
+  floatingTexts.push({tick:(dt)=>{age+=dt;sp.position.y=startY+age*1.4;sp.material.opacity=Math.max(0,1-age/life);
+    if(age>=life){scene.remove(sp);sp.material.dispose();tex.dispose();return true;}return false;}});
+}
+
+function onPlayerHit() { playerState.hp--;playerState.invuln=110;updateHUD(true);if(playerState.hp<=0)showResultModal(false); }
+
+function showResultModal(reachedTarget) {
+  gameState='result';
+  const cfg=levelConfigs[level];
+  const isPassed=playerState.coins>=cfg.targetCoins||reachedTarget;
+  const bannerEl=document.getElementById('result-banner');
+  const titleEl=document.getElementById('result-title');
+  const ruleEl=document.getElementById('result-rule');
+  const coinsEl=document.getElementById('result-coins');
+  const statusEl=document.getElementById('result-status');
+  const buttonsEl=document.getElementById('result-buttons');
+
+  if(isPassed){
+    bannerEl.style.display='block';applySkinToElement(bannerEl,'LEVEL_UP');
+    titleEl.className='';titleEl.innerText=`PORTAL LEVEL ${level+1} TERBUKA!`;
+    ruleEl.innerText=`Aturan Lv ${level+1} (${cfg.name}): Minimal ${cfg.targetCoins} koin untuk membuka portal.`;
+    coinsEl.innerHTML=`Jumlah Koin Anda: ${playerState.coins} Koin`;
+    statusEl.className='status-note pass';
+    statusEl.innerText=`✅ Target tercapai (${playerState.coins} / ${cfg.targetCoins} koin)! Klik CONTINUE untuk lanjut.`;
+  }else{
+    bannerEl.style.display='none';
+    titleEl.className='fail-title';titleEl.innerText=`💥 NYAWA HABIS / TERTABRAK RINTANGAN!`;
+    ruleEl.innerText=`Aturan Lv ${level+1} (${cfg.name}): Minimal ${cfg.targetCoins} koin untuk membuka portal.`;
+    coinsEl.innerHTML=`Jumlah Koin Anda: ${playerState.coins} Koin`;
+    statusEl.className='status-note fail';
+    statusEl.innerText=`❌ Koin masih di bawah target (${playerState.coins} / ${cfg.targetCoins} koin). Belum bisa lanjut.`;
+  }
+  buttonsEl.innerHTML='';
+  const btnRestart=document.createElement('button');btnRestart.className='btn';btnRestart.onclick=restartCurrentLevel;applySkinToElement(btnRestart,'RETRY');
+  if(isPassed){
+    const btnHome=document.createElement('button');btnHome.className='btn';btnHome.onclick=goHome;applySkinToElement(btnHome,'HOME');
+    const btnContinue=document.createElement('button');btnContinue.className='btn';btnContinue.onclick=nextLevel;applySkinToElement(btnContinue,'CONTINUE');
+    buttonsEl.appendChild(btnRestart);buttonsEl.appendChild(btnHome);buttonsEl.appendChild(btnContinue);
+  }else{
+    const btnLeave=document.createElement('button');btnLeave.className='btn';btnLeave.onclick=goHome;applySkinToElement(btnLeave,'LEAVE');
+    buttonsEl.appendChild(btnRestart);buttonsEl.appendChild(btnLeave);
+  }
+  document.getElementById('result-screen').classList.remove('hidden');
+}
+
+// ================= LOADER SEMUA ASET DARI FOLDER =================
+function loadAllAssetsFromFolders() {
+  // 1. BACKGROUNDS (sesuai nama file: level 1..level 5)
+  const bgLoads=[
+    {bases:bgExactBases('level 1'),key:'level1',label:'Level 1'},
+    {bases:bgExactBases('level 2'),key:'level2',label:'Level 2'},
+    {bases:bgExactBases('level 3'),key:'level3',label:'Level 3'},
+    {bases:bgExactBases('level 4'),key:'level4',label:'Level 4'},
+    {bases:bgExactBases('level 5'),key:'level5',label:'Level 5'}
+  ];
+  bgLoads.forEach(item=>{
+    loadSmartImageCandidates(item.bases,(img)=>{
+      const tex=makeTextureFromImage(img,true);
+      if(item.key==='level1')bgLevel1Tex=tex;
+      else if(item.key==='level2')bgLevel2Tex=tex;
+      else if(item.key==='level3')bgLevel3Tex=tex;
+      else if(item.key==='level4')bgLevel4Tex=tex;
+      else if(item.key==='level5')bgLevel5Tex=tex;
+      console.log('✅ BG dimuat:', item.label);
+      if(levelConfigs[level]&&levelConfigs[level].useBgTex===item.key)applyLevelBackground();
+    },()=>console.warn('⚠️ BG tidak ditemukan:', item.label, item.bases));
+  });
+
+  // 2. PLANET / METEOR (cari di folder background & root Assets)
+  loadSmartImageCandidates(bgBases('aset planet merah 1'),(img)=>{moonRedTex=makeTextureFromImage(img,false);console.log('✅ Planet Merah 1');});
+  loadSmartImageCandidates(bgBases('aset planet merah 2'),(img)=>{meteorRedTex=makeTextureFromImage(img,false);console.log('✅ Planet Merah 2');});
+  loadSmartImageCandidates(bgBases('aset planet es 1'),(img)=>{moonIceTex=makeTextureFromImage(img,false);console.log('✅ Planet Es 1');});
+  loadSmartImageCandidates(bgBases('aset planet es 2'),(img)=>{meteorIceTex=makeTextureFromImage(img,false);console.log('✅ Planet Es 2');});
+
+  // 2b. UFO LEVEL 3: gambarnya dari aset temanmu di folder "aset pesawat ufo"
+  // UFO 1 = ufo3.jpeg, UFO 2 = ufo2.jpeg (ufo.jpeg dipakai sebagai UFO dekorasi Lv5)
+  loadSmartImageCandidates([DIR_UFO+'ufo3',ASSETS_ROOT+'ufo3'],(img)=>{ufo1Tex=createUfoTextureFromImage(img);console.log('✅ UFO 1 Lv3 (ufo3.jpeg)');});
+  loadSmartImageCandidates([DIR_UFO+'ufo2',ASSETS_ROOT+'ufo2'],(img)=>{ufo2Tex=createUfoTextureFromImage(img);console.log('✅ UFO 2 Lv3 (ufo2.jpeg)');});
+  // UFO dekorasi Lv5 dari aset temanmu yang sebelumnya belum dipakai: ufo.jpeg
+  loadSmartImageCandidates([DIR_UFO+'ufo',ASSETS_ROOT+'ufo'],(img)=>{ufoLv5Tex=createUfoTextureFromImage(img);ufoLv5Aspect=ufoTexAspect;console.log('✅ UFO Lv5 (ufo.jpeg)');});
+
+  // 2c. ALIEN LEVEL 4: sprite dari aset temanmu di folder "aset alien"
+  // (alien.jpeg, alien2.jpeg, alien3.jpeg ungu + bogel.jpeg hijau)
+  ['alien','alien2','alien3','bogel'].forEach(name=>{
+    loadSmartImageCandidates([DIR_ALIEN+name,ASSETS_ROOT+name],(img)=>{
+      const sp=createAlienSpriteTexture(img);sp.name=name;alienSpritesLv4.push(sp);
+      console.log('✅ Alien Lv4:',name+'.jpeg');
+    },()=>console.warn('❌ Alien Lv4 tidak ditemukan:',name));
+  });
+
+  // 3. KARAKTER
+  Object.keys(CHARACTERS).forEach(id=>{
+    loadSmartImageCandidates(CHARACTERS[id].bases,(img)=>{
+      const cleaned=cropAndCleanSprite(img);
+      setCharPreview(id,cleaned?cleaned.toDataURL('image/png'):drawFallbackFor(id));
+      console.log('✅ Karakter dimuat:',id);
+    },()=>{
+      setCharPreview(id,drawFallbackFor(id));
+      console.warn('❌ Karakter tidak ditemukan:',id);
+    });
+  });
+
+  // 4. NYAWA (3 HATI) -> HUD
+  loadSmartImageCandidates([DIR_CHAR+'nyawa',ASSETS_ROOT+'nyawa'],(img)=>{
+    const sliced=sliceSingleHeartFromImage(img);
+    if(sliced){setHudHeartCanvas(sliced);console.log('✅ HUD Nyawa (3 hati) dimuat');}
+  },()=>console.warn('❌ File nyawa tidak ditemukan'));
+
+  // 5. NYAWA TAMBAHAN (TETESAN MERAH) -> ITEM
+  loadSmartImageCandidates([DIR_CHAR+'nyawa tambahan',ASSETS_ROOT+'nyawa tambahan'],(img)=>{
+    const cleaned=cropAndCleanSprite(img);
+    if(cleaned){setExtraLifeCanvasFromImage(cleaned);console.log('✅ Item Nyawa Tambahan (tetesan) dimuat');}
+    else setExtraLifeCanvasFromImage(createFallbackDropletCanvas());
+  },()=>{
+    setExtraLifeCanvasFromImage(createFallbackDropletCanvas());
+    console.warn('❌ File nyawa tambahan tidak ditemukan');
+  });
+}
+
+// ================= BOOT =================
+window.addEventListener('DOMContentLoaded',()=>{
+  initAllButtonSkins();
+  document.querySelectorAll('.char-card').forEach(card=>{card.addEventListener('click',()=>selectCharacter(card.getAttribute('data-char')));});
+  document.getElementById('btn-pause-hud').addEventListener('click',()=>{if(gameState==='playing')pauseGame();else if(gameState==='paused')resumeGame();});
+
+  Object.keys(CHARACTERS).forEach(id=>setCharPreview(id,drawFallbackFor(id)));
+  loadAllAssetsFromFolders();
+  selectCharacter(selectedCharId);
+  updateHUD(true);
+});
+
+let lastTime=performance.now();
+function animate(now) {
+  requestAnimationFrame(animate);
+  const dt=Math.min(0.05,(now-lastTime)/1000);lastTime=now;
+  for(let i=floatingTexts.length-1;i>=0;i--)if(floatingTexts[i].tick(dt))floatingTexts.splice(i,1);
+  if(gameState!=='paused'){
+    updateGame(dt);
+    if(gameState==='playing'&&playerState.invuln>0&&Math.floor(now/90)%2===0)playerGroup.visible=false;
+    else playerGroup.visible=true;
+  }
+  renderer.render(scene,camera);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>
