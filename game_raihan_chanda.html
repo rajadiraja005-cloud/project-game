@@ -2,35 +2,57 @@
 <html lang="id">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
 <title>Kapten Bima: Penjelajah Angkasa 2D Pixel</title>
 <style>
-  html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:#050514}
-  *{box-sizing:border-box;user-select:none}
+  html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:#050514;touch-action:none;overscroll-behavior:none}
+  *{box-sizing:border-box;user-select:none;-webkit-user-select:none}
   body{color:#fff;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
-  #game-container{position:relative;width:100vw;height:100vh;overflow:hidden;background:#050514}
-  canvas{width:100%!important;height:100%!important;display:block}
-  #hud{position:absolute;top:14px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:clamp(12px,1.5vw,17px);text-shadow:0 0 8px #00f0ff;pointer-events:none;z-index:5;flex-wrap:wrap;gap:8px}
+
+  #viewport-wrapper{
+    position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;
+    background:#02020a;overflow:hidden;display:block;
+  }
+
+  #game-container{
+    position:absolute;left:50%;top:50%;
+    width:1280px;height:720px;
+    overflow:hidden;background:#050514;
+    transform-origin:center center;
+  }
+
+  canvas{width:100%!important;height:100%!important;display:block;touch-action:none}
+
+  #rotate-hint{
+    display:none;position:absolute;left:0;right:0;bottom:10px;
+    text-align:center;font-size:13px;color:#9be7ff;z-index:50;
+    text-shadow:0 0 8px #00f0ff;pointer-events:none;padding:0 12px;
+  }
+  @media (orientation:portrait){
+    #rotate-hint{display:block}
+  }
+
+  #hud{position:absolute;top:14px;left:18px;right:18px;display:flex;justify-content:space-between;align-items:center;font-weight:bold;font-size:17px;text-shadow:0 0 8px #00f0ff;pointer-events:none;z-index:5;flex-wrap:nowrap;gap:8px}
   .badge{background:rgba(18,10,46,.85);border:1px solid #ff00aa;padding:6px 14px;border-radius:20px;box-shadow:0 0 10px #ff00aa66;display:flex;align-items:center;gap:6px;white-space:nowrap}
   .badge.cyan{border-color:#00f0ff;box-shadow:0 0 10px #00f0ff66}
   #hud-hearts{display:inline-flex;align-items:center;gap:2px;vertical-align:middle;flex-wrap:nowrap}
-  .hud-heart{width:clamp(16px,1.55vw,22px);height:clamp(16px,1.55vw,22px);object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 4px rgba(255,20,20,.8));transition:opacity .15s,filter .15s}
+  .hud-heart{width:22px;height:22px;object-fit:contain;image-rendering:pixelated;filter:drop-shadow(0 0 4px rgba(255,20,20,.8));transition:opacity .15s,filter .15s}
   .hud-heart.empty{opacity:.24;filter:grayscale(1) brightness(.55)}
   #progress-wrap{position:absolute;top:56px;left:50%;transform:translateX(-50%);width:46%;height:15px;background:rgba(10,8,35,.85);border:1px solid #7b2cbf;border-radius:10px;overflow:hidden;z-index:5;box-shadow:0 0 10px #7b2cbf88}
   #progress-bar{width:0%;height:100%;background:linear-gradient(90deg,#00f0ff,#39ff14,#ff00aa);box-shadow:0 0 12px #00f0ff;transition:width .12s linear}
-  #progress-label{position:absolute;top:76px;left:50%;transform:translateX(-50%);font-size:clamp(11px,1.2vw,13px);font-weight:bold;color:#00f0ff;text-shadow:0 0 6px #000;z-index:5}
-  #model-status{position:absolute;top:82px;left:18px;background:rgba(10,25,20,.82);border:1px solid #39ff14;color:#39ff14;font-size:clamp(11px,1.2vw,14px);font-weight:bold;padding:5px 12px;border-radius:12px;z-index:5;box-shadow:0 0 8px #39ff1466}
+  #progress-label{position:absolute;top:76px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:bold;color:#00f0ff;text-shadow:0 0 6px #000;z-index:5;white-space:nowrap}
+  #model-status{position:absolute;top:82px;left:18px;background:rgba(10,25,20,.82);border:1px solid #39ff14;color:#39ff14;font-size:14px;font-weight:bold;padding:5px 12px;border-radius:12px;z-index:5;box-shadow:0 0 8px #39ff1466}
   #btn-pause-hud{position:absolute;top:78px;right:18px;width:125px;height:52px;z-index:6;cursor:pointer;display:none}
-  #edu-bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(15,10,45,.88);border:1px solid #00f0ff88;padding:7px 18px;border-radius:16px;font-size:clamp(12px,1.4vw,16px);color:#e0f7ff;z-index:5;pointer-events:none;white-space:nowrap;max-width:92vw;overflow:hidden;text-overflow:ellipsis}
+  #edu-bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(15,10,45,.88);border:1px solid #00f0ff88;padding:7px 18px;border-radius:16px;font-size:16px;color:#e0f7ff;z-index:5;pointer-events:none;white-space:nowrap;max-width:1200px;overflow:hidden;text-overflow:ellipsis}
   #edu-bar span.num{color:#ffd60a;font-weight:900;text-shadow:0 0 8px #ffd60a}
   #edu-bar span.spd{color:#00f0ff;font-weight:900;text-shadow:0 0 8px #00f0ff}
   .overlay{position:absolute;inset:0;background:rgba(5,4,20,.86);backdrop-filter:blur(5px);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:20px;z-index:10}
   .hidden{display:none!important}
-  h1{font-size:clamp(22px,3.2vw,38px);color:#00f0ff;text-shadow:0 0 15px #00f0ff,0 0 30px #ff00aa;margin-bottom:8px}
+  h1{font-size:36px;color:#00f0ff;text-shadow:0 0 15px #00f0ff,0 0 30px #ff00aa;margin:0 0 8px}
   h1.fail-title{color:#ff4d6d;text-shadow:0 0 15px #ff4d6d,0 0 30px #ff00aa}
-  p.desc{max-width:780px;font-size:clamp(12px,1.5vw,17px);line-height:1.45;margin-bottom:10px;color:#d8b4fe}
-  .green-summary{font-size:clamp(17px,2.2vw,25px);font-weight:900;color:#39ff14;text-shadow:0 0 12px #39ff14;margin:8px auto 10px;max-width:760px;line-height:1.4;font-family:'Courier New',Courier,monospace}
-  .status-note{font-size:clamp(13px,1.6vw,17px);font-weight:bold;margin-bottom:14px;padding:7px 16px;border-radius:12px}
+  p.desc{max-width:780px;font-size:16px;line-height:1.45;margin:0 0 10px;color:#d8b4fe}
+  .green-summary{font-size:24px;font-weight:900;color:#39ff14;text-shadow:0 0 12px #39ff14;margin:8px auto 10px;max-width:760px;line-height:1.4;font-family:'Courier New',Courier,monospace}
+  .status-note{font-size:16px;font-weight:bold;margin-bottom:14px;padding:7px 16px;border-radius:12px}
   .status-note.pass{color:#39ff14;background:rgba(57,255,20,.12);border:1px solid #39ff14}
   .status-note.fail{color:#ff4d6d;background:rgba(255,77,109,.12);border:1px solid #ff4d6d}
   .btn-row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:8px}
@@ -48,75 +70,76 @@
 </style>
 </head>
 <body>
-<div id="game-container">
-  <div id="hud">
-    <div class="badge" id="level-name">Misi: Lv 1 - Planet Merah (Target 50 Koin)</div>
-    <div class="badge cyan" id="score-text">
-      <span id="hud-coins">Koin: 0/50</span>
-      <span>|</span><span>Nyawa:</span>
-      <span id="hud-hearts"></span>
+<div id="viewport-wrapper">
+  <div id="game-container">
+    <div id="hud">
+      <div class="badge" id="level-name">Misi: Lv 1 - Planet Merah (Target 50 Koin)</div>
+      <div class="badge cyan" id="score-text">
+        <span id="hud-coins">Koin: 0/50</span>
+        <span>|</span><span>Nyawa:</span>
+        <span id="hud-hearts"></span>
+      </div>
+    </div>
+    <div id="progress-wrap"><div id="progress-bar"></div></div>
+    <div id="progress-label">Progres Portal: 0%</div>
+    <div id="model-status">Karakter: Astronot Biru</div>
+    <button id="btn-pause-hud" class="btn" data-skin="PAUSE" title="Jeda Permainan (P / Esc)"></button>
+    <div id="edu-bar">Terbang ke atas! Kumpulkan koin emas, tetesan nyawa ❤️ & hindari rintangan!</div>
+
+    <div id="start-screen" class="overlay">
+      <h1>🚀 KAPTEN BIMA: PENJELAJAH ANGKASA PIXEL</h1>
+      <p class="desc">
+        Pilih astronot favoritmu, terbang ke atas, kumpulkan koin emas, <b>ambil nyawa tambahan</b> & hindari rintangan! Nyawa maks: <b>5</b><br>
+        <b>Target Koin 5 Level:</b>
+        1️⃣ Planet Merah: <b>50</b> &nbsp;|&nbsp; 2️⃣ Planet Es: <b>75</b> &nbsp;|&nbsp;
+        3️⃣ Planet Badai Merah: <b>100</b> &nbsp;|&nbsp; 4️⃣ Planet Kristal Es: <b>130</b> &nbsp;|&nbsp;
+        5️⃣ Stasiun Luar Angkasa: <b>160</b>
+      </p>
+      <div id="char-picker">
+        <div class="char-card selected" data-char="blue"><div class="char-preview" id="prev-blue"></div><div class="char-name">Astronot Biru</div></div>
+        <div class="char-card" data-char="green"><div class="char-preview" id="prev-green"></div><div class="char-name">Astronot Hijau</div></div>
+        <div class="char-card" data-char="white"><div class="char-preview" id="prev-white"></div><div class="char-name">Astronot Putih</div></div>
+      </div>
+      <div id="upload-status">Aset dibaca otomatis dari folder Assets/ • Esc/P: Pause</div>
+      <div class="btn-row" style="margin-bottom:8px"><button class="btn" data-skin="PLAY" onclick="startGame(0)"></button></div>
+    </div>
+
+    <div id="pause-screen" class="overlay hidden">
+      <div class="banner-img" data-skin-banner="PAUSE"></div>
+      <h1>⏸ PERMAINAN DIJEDA</h1>
+      <p class="desc">Tekan CONTINUE untuk lanjut, RETRY untuk mengulang level, atau LEAVE untuk kembali ke menu.</p>
+      <div class="btn-row">
+        <button class="btn" data-skin="RETRY" onclick="restartCurrentLevel()"></button>
+        <button class="btn" data-skin="LEAVE" onclick="goHome()"></button>
+        <button class="btn" data-skin="CONTINUE" onclick="resumeGame()"></button>
+      </div>
+    </div>
+
+    <div id="result-screen" class="overlay hidden">
+      <div id="result-banner" class="banner-img"></div>
+      <h1 id="result-title">🌟 TARGET TERCAPAI!</h1>
+      <p class="desc" id="result-rule">Aturan Level 1: Minimal 50 koin untuk membuka portal.</p>
+      <div class="green-summary" id="result-coins">Jumlah Koin Anda: 0 Koin</div>
+      <div class="status-note fail" id="result-status">Koin masih di bawah target.</div>
+      <div class="btn-row" id="result-buttons"></div>
+    </div>
+
+    <div id="win-screen" class="overlay hidden">
+      <div class="banner-img" data-skin-banner="COMPLETE"></div>
+      <h1>🏆 MISI SELESAI!</h1>
+      <p class="desc">Hebat! Kapten Bima berhasil menaklukkan 5 level: <b>Planet Merah (50)</b>, <b>Planet Es (75)</b>, <b>Planet Badai Merah (100)</b>, <b>Planet Kristal Es (130)</b>, dan <b>Stasiun Luar Angkasa (160)</b>!</p>
+      <div class="btn-row">
+        <button class="btn" data-skin="DONE" onclick="goHome()"></button>
+        <button class="btn" data-skin="GO" onclick="startGame(0)"></button>
+      </div>
     </div>
   </div>
-  <div id="progress-wrap"><div id="progress-bar"></div></div>
-  <div id="progress-label">Progres Portal: 0%</div>
-  <div id="model-status">Karakter: Astronot Biru</div>
-  <button id="btn-pause-hud" class="btn" data-skin="PAUSE" title="Jeda Permainan (P / Esc)"></button>
-  <div id="edu-bar">Terbang ke atas! Kumpulkan koin emas, tetesan nyawa ❤️ & hindari rintangan!</div>
-
-  <div id="start-screen" class="overlay">
-    <h1>🚀 KAPTEN BIMA: PENJELAJAH ANGKASA PIXEL</h1>
-    <p class="desc">
-      Pilih astronot favoritmu, terbang ke atas, kumpulkan koin emas, <b>ambil nyawa tambahan</b> & hindari rintangan! Nyawa maks: <b>5</b><br>
-      <b>Target Koin 5 Level:</b>
-      1️⃣ Planet Merah: <b>50</b> &nbsp;|&nbsp; 2️⃣ Planet Es: <b>75</b> &nbsp;|&nbsp;
-      3️⃣ Planet Badai Merah: <b>100</b> &nbsp;|&nbsp; 4️⃣ Planet Kristal Es: <b>130</b> &nbsp;|&nbsp;
-      5️⃣ Stasiun Luar Angkasa: <b>160</b>
-    </p>
-    <div id="char-picker">
-      <div class="char-card selected" data-char="blue"><div class="char-preview" id="prev-blue"></div><div class="char-name">Astronot Biru</div></div>
-      <div class="char-card" data-char="green"><div class="char-preview" id="prev-green"></div><div class="char-name">Astronot Hijau</div></div>
-      <div class="char-card" data-char="white"><div class="char-preview" id="prev-white"></div><div class="char-name">Astronot Putih</div></div>
-    </div>
-    <div id="upload-status">Aset dibaca otomatis dari folder Assets/ • Esc/P: Pause</div>
-    <div class="btn-row" style="margin-bottom:8px"><button class="btn" data-skin="PLAY" onclick="startGame(0)"></button></div>
-  </div>
-
-  <div id="pause-screen" class="overlay hidden">
-    <div class="banner-img" data-skin-banner="PAUSE"></div>
-    <h1>⏸ PERMAINAN DIJEDA</h1>
-    <p class="desc">Tekan CONTINUE untuk lanjut, RETRY untuk mengulang level, atau LEAVE untuk kembali ke menu.</p>
-    <div class="btn-row">
-      <button class="btn" data-skin="RETRY" onclick="restartCurrentLevel()"></button>
-      <button class="btn" data-skin="LEAVE" onclick="goHome()"></button>
-      <button class="btn" data-skin="CONTINUE" onclick="resumeGame()"></button>
-    </div>
-  </div>
-
-  <div id="result-screen" class="overlay hidden">
-    <div id="result-banner" class="banner-img"></div>
-    <h1 id="result-title">🌟 TARGET TERCAPAI!</h1>
-    <p class="desc" id="result-rule">Aturan Level 1: Minimal 50 koin untuk membuka portal.</p>
-    <div class="green-summary" id="result-coins">Jumlah Koin Anda: 0 Koin</div>
-    <div class="status-note fail" id="result-status">Koin masih di bawah target.</div>
-    <div class="btn-row" id="result-buttons"></div>
-  </div>
-
-  <div id="win-screen" class="overlay hidden">
-    <div class="banner-img" data-skin-banner="COMPLETE"></div>
-    <h1>🏆 MISI SELESAI!</h1>
-    <p class="desc">Hebat! Kapten Bima berhasil menaklukkan 5 level: <b>Planet Merah (50)</b>, <b>Planet Es (75)</b>, <b>Planet Badai Merah (100)</b>, <b>Planet Kristal Es (130)</b>, dan <b>Stasiun Luar Angkasa (160)</b>!</p>
-    <div class="btn-row">
-      <button class="btn" data-skin="DONE" onclick="goHome()"></button>
-      <button class="btn" data-skin="GO" onclick="startGame(0)"></button>
-    </div>
-  </div>
+  <div id="rotate-hint">📱 Miringkan HP ke mode Landscape agar tampilan lebih besar & seru!</div>
 </div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
 // ================= PATH ASET =================
 const ASSETS_ROOT = 'Assets/';
-// Nama folder asli di project ini: "aset bacakground dan level" (typo "bacakground").
-// Kita dukung keduanya agar tetap aman.
 const DIR_BG = ASSETS_ROOT + 'aset bacakground dan level/';
 const DIR_BG_ALT = ASSETS_ROOT + 'aset background dan level/';
 const DIR_CHAR = ASSETS_ROOT + 'aset karakter/';
@@ -126,25 +149,11 @@ const DIR_ALIEN = ASSETS_ROOT + 'aset alien/';
 const EXTS = ['', '.png', '.PNG', '.jpg', '.JPG', '.jpeg', '.JPEG', '.webp', '.WEBP'];
 
 function bgBases(name) {
-  // Cari berdasarkan nama file di folder background (kedua ejaan) lalu fallback ke root Assets/
-  return [
-    DIR_BG + name,
-    DIR_BG_ALT + name,
-    ASSETS_ROOT + name
-  ];
+  return [DIR_BG + name, DIR_BG_ALT + name, ASSETS_ROOT + name];
 }
-
 function bgExactBases(name) {
-  // Percobaan pertama: path file persis (mis. "level 1.jpeg"), tanpa menebak ekstensi.
-  // Kandidat bgBases() sesudahnya hanya dipakai kalau file diganti/direnamed manual.
-  return [
-    DIR_BG + name + '.jpeg',
-    DIR_BG_ALT + name + '.jpeg',
-    ASSETS_ROOT + name + '.jpeg',
-    ...bgBases(name)
-  ];
+  return [DIR_BG + name + '.jpeg', DIR_BG_ALT + name + '.jpeg', ASSETS_ROOT + name + '.jpeg', ...bgBases(name)];
 }
-
 function loadSmartImage(basePath, onSuccess, onFail) {
   let i = 0;
   const tryNext = () => {
@@ -186,7 +195,6 @@ function drawFallbackPixelButton(text) {
   chars.forEach((ch,idx)=>{const g=PIXEL_FONT[ch]||PIXEL_FONT[' '];g.forEach((row,ry)=>{row.split('').forEach((bit,rx)=>{if(bit==='1')ctx.fillRect(startX+idx*charW+rx*scale,startY+ry*scale,scale,scale);});});});
   return cv.toDataURL('image/png');
 }
-
 function floodFillRemoveBg(tctx,w,h) {
   const imgData=tctx.getImageData(0,0,w,h),data=imgData.data;
   const idx=(x,y)=>(y*w+x)*4;
@@ -205,7 +213,6 @@ function floodFillRemoveBg(tctx,w,h) {
   while(head<queue.length){const p=queue[head++],x=p%w,y=Math.floor(p/w);data[p*4+3]=0;if(x>0)pushIf(x-1,y);if(x<w-1)pushIf(x+1,y);if(y>0)pushIf(x,y-1);if(y<h-1)pushIf(x,y+1);}
   tctx.putImageData(imgData,0,0);
 }
-
 function cropAndCleanSprite(img) {
   const temp=document.createElement('canvas');temp.width=img.width;temp.height=img.height;
   const tctx=temp.getContext('2d');tctx.drawImage(img,0,0);
@@ -222,7 +229,6 @@ function cropAndCleanSprite(img) {
   out.getContext('2d').drawImage(temp,minX,minY,cw,ch,0,0,cw,ch);
   return out;
 }
-
 function applySkinToElement(el,skinName) {
   const applyUrl=(url)=>{el.style.backgroundImage=`url("${url}")`;};
   if(BUTTON_SKINS[skinName]){applyUrl(BUTTON_SKINS[skinName]);return;}
@@ -232,7 +238,6 @@ function applySkinToElement(el,skinName) {
     const pCanvas=cropAndCleanSprite(img);
     const f=pCanvas?pCanvas.toDataURL('image/png'):drawFallbackPixelButton(SKIN_LABELS[skinName]||skinName);
     BUTTON_SKINS[skinName]=f;applyUrl(f);
-    console.log('✅ Tombol dimuat:',skinName);
   },()=>{
     const fb=drawFallbackPixelButton(SKIN_LABELS[skinName]||skinName);
     BUTTON_SKINS[skinName]=fb;applyUrl(fb);
@@ -271,9 +276,21 @@ function setCharPreview(id,dataUrl) {
   if(selectedCharId===id)buildPlayerSpriteFromDataUrl(dataUrl);
 }
 
-// ================= SETUP THREE.JS =================
+// ================= SETUP THREE.JS & STAGE FIT =================
 const BASE_W=1280,BASE_H=720,MAX_LIVES=5;
 const container=document.getElementById('game-container');
+
+function fitStage() {
+  const vw = window.innerWidth;
+  const vh = (window.visualViewport ? window.visualViewport.height : window.innerHeight) || window.innerHeight;
+  const scale = Math.min(vw / BASE_W, vh / BASE_H);
+  container.style.transform = `translate(-50%, -50%) scale(${scale})`;
+}
+window.addEventListener('resize', fitStage);
+window.addEventListener('orientationchange', () => setTimeout(fitStage, 150));
+if (window.visualViewport) window.visualViewport.addEventListener('resize', fitStage);
+fitStage();
+
 const scene=new THREE.Scene();
 scene.background=new THREE.Color(0x0b0524);
 scene.fog=new THREE.FogExp2(0x07031a,0.008);
@@ -284,7 +301,13 @@ renderer.setSize(BASE_W,BASE_H);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio,2));
 renderer.outputEncoding=THREE.sRGBEncoding;
 container.insertBefore(renderer.domElement,container.firstChild);
-const PLAY_HALF_WIDTH=7.2,MIN_OFFSET_Y=-2.2,MAX_OFFSET_Y=2.4;
+
+// Batas gerak pemain: diperbaiki agar sprite astronot tidak pernah kepotong di bawah
+const PLAY_HALF_WIDTH=7.2;
+const PLAYER_BASE_OFFSET_Y=-1.85;
+const MIN_OFFSET_Y=-1.10;
+const MAX_OFFSET_Y=2.40;
+
 scene.add(new THREE.AmbientLight(0xffffff,1.0));
 const dirLight=new THREE.DirectionalLight(0xffffff,1.3);dirLight.position.set(5,12,12);scene.add(dirLight);
 const starGeo=new THREE.BufferGeometry(),starPositions=[];
@@ -296,9 +319,9 @@ scene.add(starField);
 // ================= STATE ASET =================
 let bgLevel1Tex=null,bgLevel2Tex=null,bgLevel3Tex=null,bgLevel4Tex=null,bgLevel5Tex=null;
 let moonRedTex=null,meteorRedTex=null,moonIceTex=null,meteorIceTex=null;
-let ufo1Tex=null,ufo2Tex=null; // 2 UFO khusus Level 3 (dari Assets/aset pesawat ufo/)
-const alienSpritesLv4=[]; // sprite alien Lv 4 dari Assets/aset alien/ ({tex,aspect})
-let ufoLv5Tex=null,ufoLv5Aspect=1.86; // UFO dekorasi Lv5 dari Assets/aset pesawat ufo/ufo.jpeg
+let ufo1Tex=null,ufo2Tex=null;
+const alienSpritesLv4=[];
+let ufoLv5Tex=null,ufoLv5Aspect=1.86;
 
 function makeTextureFromImage(img,isBg=false) {
   const tex=new THREE.Texture(img);
@@ -320,7 +343,6 @@ function makeTextureFromImage(img,isBg=false) {
   const out=new THREE.CanvasTexture(canvas);
   out.encoding=THREE.sRGBEncoding;out.needsUpdate=true;return out;
 }
-
 function createProceduralBgTexture(mode) {
   const cv=document.createElement('canvas');cv.width=1280;cv.height=720;
   const ctx=cv.getContext('2d');
@@ -359,14 +381,11 @@ function createProceduralBgTexture(mode) {
   const tex=new THREE.CanvasTexture(cv);
   tex.encoding=THREE.sRGBEncoding;tex.needsUpdate=true;return tex;
 }
-
 function ensureFallbackBg(key) {
-  // Fallback prosedural hanya jika file level tidak ditemukan.
   if(key==='level3'&&!bgLevel3Tex)bgLevel3Tex=createProceduralBgTexture('kuning');
   if(key==='level4'&&!bgLevel4Tex)bgLevel4Tex=createProceduralBgTexture('pink');
   if(key==='level5'&&!bgLevel5Tex)bgLevel5Tex=createProceduralBgTexture('planetbawah');
 }
-
 function applyLevelBackground() {
   if(gameState==='menu'||gameState==='win')return;
   const cfg=levelConfigs[level];
@@ -441,8 +460,6 @@ function getExtraLifeTexture() {
   tex.encoding=THREE.sRGBEncoding;tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.needsUpdate=true;
   extraLifeTexShared=tex;return tex;
 }
-
-// Inisialisasi awal tanpa memanggil updateHUD (biar tidak error TDZ)
 heartIconUrl = createFallbackHeartCanvas(false).toDataURL('image/png');
 extraLifeCanvas = createFallbackDropletCanvas();
 
@@ -597,9 +614,6 @@ function createProceduralAlienMesh() {
   const eR=eL.clone();eR.position.x=0.14;
   mesh.add(eL,eR);return mesh;
 }
-// Alien Lv 4 (Planet Kristal Es): sprite dari aset temanmu di
-// "Assets/aset alien/" (alien, alien2, alien3 ungu + bogel hijau).
-// Dipilih acak tiap alien muncul; level lain tetap alien prosedural.
 let alienGlowTexShared=null;
 function getAlienGlowTexture() {
   if(alienGlowTexShared)return alienGlowTexShared;
@@ -612,7 +626,7 @@ function getAlienGlowTexture() {
   alienGlowTexShared=tex;return tex;
 }
 function createAlienSpriteTexture(img) {
-  const cleaned=cropAndCleanSprite(img); // buang background putih + crop rapat
+  const cleaned=cropAndCleanSprite(img);
   const src=cleaned||img;
   const tex=new THREE.CanvasTexture(src);
   tex.encoding=THREE.sRGBEncoding;tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.needsUpdate=true;
@@ -624,7 +638,6 @@ function createAlienMesh() {
     const H=3.0,W=H*s.aspect;
     const mat=new THREE.MeshBasicMaterial({map:s.tex,transparent:true,alphaTest:0.05,side:THREE.DoubleSide,depthWrite:false});
     const mesh=new THREE.Mesh(new THREE.PlaneGeometry(W,H),mat);
-    // Glow lembut di belakang alien biar pop dari nebula pink Lv 4
     const glow=new THREE.Mesh(new THREE.PlaneGeometry(W*1.9,H*1.9),
       new THREE.MeshBasicMaterial({map:getAlienGlowTexture(),color:s.name==='bogel'?0x44ff88:0xbb55ff,transparent:true,opacity:0.22,blending:THREE.AdditiveBlending,depthWrite:false}));
     glow.position.z=-0.06;mesh.add(glow);
@@ -632,11 +645,6 @@ function createAlienMesh() {
   }
   return createProceduralAlienMesh();
 }
-// Alien patroli Lv 4: 2 alien dari aset temanmu yang SELALU kelihatan
-// (tidak menunggu giliran spawn rintangan) di area kosong tengah layar
-// Planet Kristal Es, seperti UFO patroli di Lv 3. Di z=-1.2 di belakang
-// koin/rintangan biasa dan tidak bisa ditabrak — yang berbahaya tetap
-// alien rintangan dari sistem spawn (createAlienMesh di atas).
 const activePatrolAliens=[];
 const patrolAlienDefsLv4=[
   {name:'alien',startX:-4.8,minX:-6.4,maxX:-3.2,offY:2.1, H:2.0, speed:1.3,phase:0},
@@ -660,7 +668,7 @@ function spawnLevel4PatrolAliens() {
   });
 }
 function updateLevel4PatrolAliens(dt) {
-  if(level!==3)return; // alien patroli hanya di Level 4 (Planet Kristal Es)
+  if(level!==3)return;
   for(const a of activePatrolAliens){
     const s=findAlienSprite(a.name);
     if(s&&a.mesh.material.map!==s.tex){a.mesh.material.map=s.tex;a.mesh.material.opacity=1;a.mesh.material.needsUpdate=true;}
@@ -670,26 +678,16 @@ function updateLevel4PatrolAliens(dt) {
     const bobY=Math.sin(playerState.elapsedTime*2.0+a.phase)*0.16;
     a.mesh.position.set(a.x,camera.position.y+a.offY+bobY,-1.2);
     if(a.glowMesh){a.glowMesh.position.set(a.x,camera.position.y+a.offY+bobY,-1.32);a.glowMesh.rotation.z=a.mesh.rotation.z;}
-    a.mesh.scale.x=a.vx>0?1:-1; // hadap arah gerak patroli
+    a.mesh.scale.x=a.vx>0?1:-1;
     a.mesh.rotation.z+=((-a.vx*0.04)-a.mesh.rotation.z)*Math.min(1,6*dt);
   }
 }
 
 // ================= LEVEL 5: ALIEN RAKSASA + UFO PENEMBAK + ASTEROID LATAR =================
-// Sesuai preview yang di-acc temanmu (Assets/preview-lv5-alien-raksasa-ufo.png):
-// - Alien raksasa "alien2.jpeg" 3x astronot di kanan layar (latar z=-1.2,
-//   badannya tidak bisa ditabrak) yang sesekali ngelempar meteor ke arah
-//   tengah — meteornya rintangan sungguhan, didahului glow peringatan.
-// - UFO "ufo2.jpeg" (folder aset pesawat ufo) di kiri-atas yang menembak
-//   bolt cyan ke posisi astronot; boltnya rintangan sungguhan, didahului
-//   glow muzzle 0,5 detik. UFO sebelumnya (ufo.jpeg) tetap dimuat sebagai
-//   cadangan tekstur bila ufo2 belum termuat.
-// - Asteroid kecil latar (parallax) sebagai dekorasi pengisi ruang.
 const activeUfoLv5=[],activeBgAsteroids=[],activeGiantAlienLv5=[],activeUfoBolts=[];
 let bgAsteroidTimer=1.2,bossPhaseShown=1;
 function spawnLevel5Decor() {
   bgAsteroidTimer=1.2;bossPhaseShown=1;
-  // Alien raksasa 3x astronot (astronot H=2,7 -> alien H=8,1), sisi kanan.
   const gs=findAlienSprite('alien2');
   const gAspect=gs?gs.aspect:0.73, gH=8.1, gW=gH*gAspect;
   const gMat=new THREE.MeshBasicMaterial({map:gs?gs.tex:null,transparent:true,opacity:gs?1:0,alphaTest:0.05,side:THREE.DoubleSide,depthWrite:false});
@@ -698,12 +696,10 @@ function spawnLevel5Decor() {
   const gGlow=new THREE.Mesh(new THREE.PlaneGeometry(gW*1.35,gH*1.25),
     new THREE.MeshBasicMaterial({map:getAlienGlowTexture(),color:0xbb55ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
   gGlow.position.set(6.3,camera.position.y+0.3,-1.32);scene.add(gGlow);
-  // Glow di titik lempar (tepi kiri badan alien) — peringatan yang terlihat jelas
   const handGlow=new THREE.Mesh(new THREE.PlaneGeometry(2.6,2.6),
     new THREE.MeshBasicMaterial({map:getAlienGlowTexture(),color:0xdd77ff,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false}));
   handGlow.position.set(6.3-gW/2-0.2,camera.position.y+0.9,-1.0);handGlow.visible=false;scene.add(handGlow);
   activeGiantAlienLv5.push({mesh:gm,glowMesh:gGlow,handGlowMesh:handGlow,x:6.3,vx:0.7,minX:5.4,maxX:7.0,offY:0.3,phase:0.9,W:gW,H:gH,dropTimer:3.5,telegraphT:0,pendingDrops:0,dropDelayT:0});
-  // UFO penembak di kiri-atas (pakai ufo2.jpeg seperti preview).
   const uW=4.4,uH=uW/(ufoLv5Aspect||1.86);
   const uTex=ufo2Tex||ufoLv5Tex;
   const uMat=new THREE.MeshBasicMaterial({map:uTex,transparent:true,opacity:uTex?1:0,alphaTest:0.05,side:THREE.DoubleSide,depthWrite:false});
@@ -722,8 +718,7 @@ function spawnMeteorFromGiantAlien(a) {
 }
 function spawnUfoBolt(u) {
   const fromX=u.x,fromY=u.mesh.position.y-u.H/2+0.15;
-  const pvY=camera.position.y-2.3+playerState.offsetY;
-  // Bidik ke posisi astronot + sedikit prediksi arah gerak horizontalnya
+  const pvY=camera.position.y+PLAYER_BASE_OFFSET_Y+playerState.offsetY;
   const aimX=Math.max(-PLAY_HALF_WIDTH,Math.min(PLAY_HALF_WIDTH,playerState.x+(playerState.targetX-playerState.x)*0.6));
   const dx=aimX-fromX,dy=pvY-fromY,len=Math.hypot(dx,dy)||1,sp=6.8;
   const mat=new THREE.MeshBasicMaterial({color:0x9df6ff});
@@ -734,11 +729,8 @@ function spawnUfoBolt(u) {
   m.position.set(fromX,fromY,0.35);scene.add(m);
   activeUfoBolts.push({mesh:m,x:fromX,y:fromY,vx:dx/len*sp,vy:dy/len*sp,age:0});
 }
-// Pengaman fair last-boss: serangan boss ditunda selama masih ada rintangan
-// numpuk di zona dekat astronot, jadi tidak pernah menyerang di tengah
-// kerumunan rintangan yang sudah datang. Sulit, tapi masih bisa dihindari.
 function bossShotClear() {
-  const pvY=camera.position.y-2.3+playerState.offsetY;
+  const pvY=camera.position.y+PLAYER_BASE_OFFSET_Y+playerState.offsetY;
   const threats=[...activeMoons,...activeMeteors,...activeAliens,...activeUfoBolts];
   for(const o of threats){
     if(Math.abs(o.x-playerState.x)<2.6&&o.y>pvY-0.5&&o.y<pvY+4.5)return false;
@@ -746,9 +738,8 @@ function bossShotClear() {
   return true;
 }
 function updateLevel5Decor(dt) {
-  if(level!==4)return; // fitur Lv5 ini hanya di Level 5 (Stasiun Luar Angkasa)
-  const pvY=camera.position.y-2.3+playerState.offsetY;
-  // Fase last boss berdasarkan progres koin: 1 (<40%), 2 (40-75%), 3 (75%+)
+  if(level!==4)return;
+  const pvY=camera.position.y+PLAYER_BASE_OFFSET_Y+playerState.offsetY;
   const bossPct=Math.min(1,playerState.coins/levelConfigs[4].targetCoins);
   const phase=bossPct<0.4?1:(bossPct<0.75?2:3);
   if(phase!==bossPhaseShown){
@@ -756,7 +747,6 @@ function updateLevel5Decor(dt) {
     if(phase===2)showFloatingText(playerState.x,pvY+2.2,'SEMAKIN AGRESIF!','#ffaa00');
     if(phase===3)showFloatingText(playerState.x,pvY+2.2,'SERANGAN TERAKHIR!','#ff4d6d');
   }
-  // Alien raksasa: hover pelan di kanan + lempar meteor ber-telegraph glow
   for(const a of activeGiantAlienLv5){
     const s=findAlienSprite('alien2');
     if(s&&a.mesh.material.map!==s.tex){a.mesh.material.map=s.tex;a.mesh.material.opacity=1;a.mesh.material.needsUpdate=true;}
@@ -778,11 +768,11 @@ function updateLevel5Decor(dt) {
         a.glowMesh.material.opacity=0;a.handGlowMesh.visible=false;a.handGlowMesh.material.opacity=0;
         a.mesh.scale.set(1,1,1);
         spawnMeteorFromGiantAlien(a);
-        a.pendingDrops=phase>=3?2:1;a.dropDelayT=0.45; // meteor berikutnya menyusul sebentar
+        a.pendingDrops=phase>=3?2:1;a.dropDelayT=0.45;
         a.dropTimer=phase>=3?(3.8+Math.random()*1.0):(phase===2?(4.6+Math.random()*1.2):(5.5+Math.random()*1.5));
       }
     }else{
-      a.glowMesh.material.opacity=phase>=3?0.14:0; // aura enrage fase terakhir
+      a.glowMesh.material.opacity=phase>=3?0.14:0;
       a.dropTimer-=dt;
       if(a.dropTimer<=0){
         const falling=activeMeteors.filter(m=>m.vy).length;
@@ -794,11 +784,10 @@ function updateLevel5Decor(dt) {
       if(a.dropDelayT<=0){spawnMeteorFromGiantAlien(a);a.pendingDrops--;a.dropDelayT=0.45;}
     }
   }
-  // UFO penembak: patroli kiri-atas + tembak bolt ber-telegraph muzzle
   for(const u of activeUfoLv5){
     const real=ufo2Tex||ufoLv5Tex;
     if(real&&u.mesh.material.map!==real){u.mesh.material.map=real;u.mesh.material.opacity=1;u.mesh.material.needsUpdate=true;}
-    u.mesh.material.color.setHex(phase>=3?0xffc9a3:0xffffff); // tint enrage fase terakhir
+    u.mesh.material.color.setHex(phase>=3?0xffc9a3:0xffffff);
     u.x+=u.vx*dt;
     if(u.x>u.maxX){u.x=u.maxX;u.vx=-Math.abs(u.vx);}
     if(u.x<u.minX){u.x=u.minX;u.vx=Math.abs(u.vx);}
@@ -818,7 +807,7 @@ function updateLevel5Decor(dt) {
         u.glowMesh.visible=false;u.glowMesh.material.opacity=0;
         u.mesh.scale.set(u.vx>0?1:-1,1,1);
         spawnUfoBolt(u);
-        u.burstLeft=phase>=3?3:2;u.burstTimer=0.35; // burst 3 bolt (fase akhir: 4 bolt)
+        u.burstLeft=phase>=3?3:2;u.burstTimer=0.35;
         u.shotTimer=phase>=3?(2.7+Math.random()*0.9):(phase===2?(3.4+Math.random()*1.0):(4.5+Math.random()*1.5));
       }
     }else{
@@ -832,7 +821,6 @@ function updateLevel5Decor(dt) {
       if(u.burstTimer<=0){spawnUfoBolt(u);u.burstLeft--;u.burstTimer=0.35;}
     }
   }
-  // Bolt UFO: gerak lurus ke posisi astronot saat ditembakkan, bisa ditabrak
   for(let i=activeUfoBolts.length-1;i>=0;i--){
     const b=activeUfoBolts[i];b.age+=dt;b.x+=b.vx*dt;b.y+=b.vy*dt;
     b.mesh.position.set(b.x,b.y,0.35);
@@ -845,7 +833,6 @@ function updateLevel5Decor(dt) {
     }
     if(dead){scene.remove(b.mesh);activeUfoBolts.splice(i,1);}
   }
-  // Asteroid latar kecil (parallax, dekorasi saja — tidak masuk activeMeteors)
   bgAsteroidTimer-=dt;
   if(bgAsteroidTimer<=0){
     bgAsteroidTimer=2.2+Math.random()*1.8;
@@ -860,22 +847,14 @@ function updateLevel5Decor(dt) {
   }
 }
 
-// ================= UFO LEVEL 3 (2 pesawat patroli + meteor drop) =================
-// Gambar UFO diambil dari aset temanmu di folder "Assets/aset pesawat ufo/":
-// UFO 1 = ufo3.jpeg (kuning emas), UFO 2 = ufo2.jpeg (ada pilot aliennya).
-// Background putihnya dibuang loader (cropAndCleanSprite) seperti karakter.
-// Penempatan: area kosong tengah-atas layar Lv 3 (Planet Badai Merah).
-// UFO 1 patroli kiri-tengah, UFO 2 patroli kanan-tengah sebelum Saturnus.
-// Keduanya di z=-1.2 (di belakang koin/rintangan biasa). UFO-nya sendiri
-// tidak bisa ditabrak, tapi tiap UFO sesekali nge-drop 1 meteor:
-// beam peringatan berkedip 0,55 detik dulu, baru meteor jatuh pelan.
+// ================= UFO LEVEL 3 =================
 const ufoDefsLv3=[
   {texIdx:1,startX:-3.4,minX:-5.4,maxX:-1.8,offY:3.05,width:2.9,beamColor:0xffaa00,speed:1.4,phase:0,  firstDrop:4.5},
   {texIdx:2,startX:2.6, minX:1.2, maxX:4.6, offY:2.2, width:2.6,beamColor:0x39ffcc,speed:1.9,phase:2.1,firstDrop:2.4}
 ];
-let ufoTexAspect=2.6; // lebar/tinggi tekstur UFO hasil crop, diperbarui saat aset termuat
+let ufoTexAspect=2.6;
 function createUfoTextureFromImage(img) {
-  const cleaned=cropAndCleanSprite(img); // buang background putih + crop rapat ke badan UFO
+  const cleaned=cropAndCleanSprite(img);
   const src=cleaned||img;
   ufoTexAspect=src.width/src.height;
   const tex=new THREE.CanvasTexture(src);
@@ -890,7 +869,6 @@ function spawnLevel3Ufos() {
   ufoDefsLv3.forEach(d=>{
     const saucerH=d.width/ufoTexAspect;
     const saucer=createUfoMesh(d.texIdx,d.width,saucerH);
-    // Beam peringatan meteor drop (anak dari grup UFO, ikut bergerak/berputar)
     const beamMat=new THREE.MeshBasicMaterial({color:d.beamColor,transparent:true,opacity:0,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide});
     const beam=new THREE.Mesh(new THREE.PlaneGeometry(0.8,1.35),beamMat);
     beam.position.set(0,-saucerH/2-0.55,0.15);beam.visible=false;
@@ -902,12 +880,12 @@ function spawnLevel3Ufos() {
 function spawnMeteorFromUfo(u) {
   const m=createMeteorMesh();
   const mx=Math.max(-PLAY_HALF_WIDTH+0.5,Math.min(PLAY_HALF_WIDTH-0.5,u.x));
-  const my=u.mesh.position.y-u.saucerH/2-0.35; // lepas persis dari bawah badan UFO
+  const my=u.mesh.position.y-u.saucerH/2-0.35;
   m.position.set(mx,my,0.3);scene.add(m);
   activeMeteors.push({mesh:m,x:mx,y:my,r:0.58,vx:(Math.random()>0.5?1:-1)*(0.6+Math.random()*0.8),vy:-(1.0+Math.random()*0.5)});
 }
 function updateLevel3Ufos(dt) {
-  if(level!==2)return; // UFO hanya di Level 3 (planet Badai Merah)
+  if(level!==2)return;
   for(const u of activeUfos){
     const real=u.texIdx===1?ufo1Tex:ufo2Tex;
     if(real&&u.saucerMesh.material.map!==real){u.saucerMesh.material.map=real;u.saucerMesh.material.opacity=1;u.saucerMesh.material.needsUpdate=true;}
@@ -917,7 +895,6 @@ function updateLevel3Ufos(dt) {
     const bobY=Math.sin(playerState.elapsedTime*2.2+u.phase)*0.18;
     u.mesh.position.set(u.x,camera.position.y+u.offY+bobY,-1.2);
     u.mesh.rotation.z+=((-u.vx*0.05)-u.mesh.rotation.z)*Math.min(1,6*dt);
-    // Siklus meteor drop: hitung mundur -> beam peringatan 0,55 dtk -> meteor jatuh
     if(u.telegraphT>0){
       u.telegraphT-=dt;
       u.beamMesh.visible=true;
@@ -961,13 +938,25 @@ window.addEventListener('keyup',e=>{keys[e.key.toLowerCase()]=false;});
 
 function handlePointerPosition(clientX,clientY) {
   const rect=renderer.domElement.getBoundingClientRect();
-  const nx=((clientX-rect.left)/rect.width)*2-1,ny=1-((clientY-rect.top)/rect.height)*2;
+  const nx=((clientX-rect.left)/rect.width)*2-1;
+  const ny=1-((clientY-rect.top)/rect.height)*2;
   playerState.targetX=Math.max(-PLAY_HALF_WIDTH,Math.min(PLAY_HALF_WIDTH,nx*(PLAY_HALF_WIDTH+0.2)));
-  playerState.targetOffsetY=Math.max(MIN_OFFSET_Y,Math.min(MAX_OFFSET_Y,ny*2.8-0.1));
+  const mid=(MAX_OFFSET_Y+MIN_OFFSET_Y)/2;
+  const half=(MAX_OFFSET_Y-MIN_OFFSET_Y)/2;
+  playerState.targetOffsetY=Math.max(MIN_OFFSET_Y,Math.min(MAX_OFFSET_Y,ny*half+mid));
 }
-renderer.domElement.addEventListener('pointerdown',e=>{if(gameState!=='playing')return;pointerDown=true;handlePointerPosition(e.clientX,e.clientY);});
-window.addEventListener('pointermove',e=>{if(!pointerDown||gameState!=='playing')return;handlePointerPosition(e.clientX,e.clientY);});
+renderer.domElement.addEventListener('pointerdown',e=>{
+  if(gameState!=='playing')return;
+  e.preventDefault();
+  pointerDown=true;
+  handlePointerPosition(e.clientX,e.clientY);
+});
+window.addEventListener('pointermove',e=>{
+  if(!pointerDown||gameState!=='playing')return;
+  handlePointerPosition(e.clientX,e.clientY);
+});
 window.addEventListener('pointerup',()=>pointerDown=false);
+window.addEventListener('pointercancel',()=>pointerDown=false);
 
 function clearObjects() {
   [...activeCoins,...activeMoons,...activeMeteors,...activeAliens,...activeExtraLives,...activeUfos,...activePatrolAliens,...activeUfoLv5,...activeBgAsteroids,...activeGiantAlienLv5,...activeUfoBolts].forEach(o=>{if(o.mesh&&o.mesh.parent)scene.remove(o.mesh);});
@@ -1019,7 +1008,7 @@ function loadLevel(lvl) {
   playerState.invuln=90;playerState.coins=0;
   nextSpawnY=10.5;meteorSpawnTimer=5.0;extraLifeSpawnTimer=7.0;
   camera.position.set(0,4.2,10.4);camera.lookAt(0,4.2,0);
-  playerGroup.position.set(0,4.2-2.3,0);
+  playerGroup.position.set(0,4.2+PLAYER_BASE_OFFSET_Y,0);
 
   const isIce=cfg.theme==='es';
   const planetTex=isIce?(moonIceTex||moonRedTex):moonRedTex;
@@ -1031,9 +1020,8 @@ function loadLevel(lvl) {
   }
   backdropPlanet=new THREE.Mesh(new THREE.SphereGeometry(4.2,24,24),pMat);
   backdropPlanet.position.set(-11.5,7,-26);scene.add(backdropPlanet);
-  if(lvl===2)spawnLevel3Ufos(); // Level 3: pasang 2 UFO patroli di tengah-atas
-  // Patrol alien Level 4 dihapus sesuai permintaan (alien kecil yang berkeliaran dihilangkan).
-  if(lvl===4)spawnLevel5Decor(); // Level 5: UFO latar + asteroid parallax pengisi ruang
+  if(lvl===2)spawnLevel3Ufos();
+  if(lvl===4)spawnLevel5Decor();
 
   document.getElementById('level-name').innerText=`Misi: Lv ${lvl+1} - ${cfg.name} (Target ${cfg.targetCoins} Koin)`;
   updateHUD(true);updateEduBar();
@@ -1123,7 +1111,6 @@ function spawnUpcomingObjects() {
       ox=Math.max(-PLAY_HALF_WIDTH+0.5,Math.min(PLAY_HALF_WIDTH-0.5,ox));
       waveObstacles.push({x:ox,y:oy});
       const tr=Math.random();
-      // Lv 4: alien dibuat sering muncul (tanpa meteor). Level lain seperti semula.
       const kind=level===3?(tr<0.70?'alien':'moon'):(tr<0.48?'moon':(tr<0.82?'meteor':'alien'));
       if(kind==='moon'){const m=createMoonMesh();m.position.set(ox,oy,0);scene.add(m);activeMoons.push({mesh:m,x:ox,y:oy,r:0.74,rotSpd:0.015});}
       else if(kind==='meteor'){const m=createMeteorMesh();m.position.set(ox,oy,0.3);scene.add(m);activeMeteors.push({mesh:m,x:ox,y:oy,r:0.58,vx:(Math.random()>0.5?1:-1)*(1.3+Math.random()*1.4)});}
@@ -1168,7 +1155,7 @@ function updateGame(dt) {
   camera.position.y+=(targetCamY-camera.position.y)*Math.min(1,8*dt);
   camera.position.x=playerState.x*0.12;
   camera.lookAt(playerState.x*0.08,camera.position.y+0.3,0);
-  const playerVisualY=camera.position.y-2.3+playerState.offsetY;
+  const playerVisualY=camera.position.y+PLAYER_BASE_OFFSET_Y+playerState.offsetY;
   playerGroup.position.set(playerState.x,playerVisualY,0);
   if(playerSpriteMesh){
     if(moveDirX<0)currentSpriteFlip=-1;else if(moveDirX>0)currentSpriteFlip=1;
@@ -1223,12 +1210,12 @@ function updateGame(dt) {
   }
   for(let i=activeMeteors.length-1;i>=0;i--){
     const mt=activeMeteors[i];mt.x+=mt.vx*dt;mt.mesh.position.x=mt.x;mt.mesh.rotation.z+=0.05;
-    if(mt.vy){mt.y+=mt.vy*dt;mt.mesh.position.y=mt.y;} // meteor drop dari UFO Lv3 jatuh ke bawah
+    if(mt.vy){mt.y+=mt.vy*dt;mt.mesh.position.y=mt.y;}
     if(mt.y<camera.position.y-9||Math.abs(mt.x)>9.8){scene.remove(mt.mesh);activeMeteors.splice(i,1);continue;}
     if(playerState.invuln<=0){const d=Math.hypot(playerState.x-mt.x,playerVisualY-mt.y);if(d<0.72+mt.r-0.32){onPlayerHit();scene.remove(mt.mesh);activeMeteors.splice(i,1);if(gameState!=='playing')return;}}
   }
   for(let i=activeAliens.length-1;i>=0;i--){
-    const al=activeAliens[i];al.x+=al.vx*dt;al.mesh.position.x=al.x;al.mesh.scale.x=al.vx>0?1:-1; // hadap arah gerak (sprite Lv4)
+    const al=activeAliens[i];al.x+=al.vx*dt;al.mesh.position.x=al.x;al.mesh.scale.x=al.vx>0?1:-1;
     if(al.y<camera.position.y-9||Math.abs(al.x)>9.8){scene.remove(al.mesh);activeAliens.splice(i,1);continue;}
     if(playerState.invuln<=0){const d=Math.hypot(playerState.x-al.x,playerVisualY-al.y);if(d<0.72+al.r-0.32){onPlayerHit();scene.remove(al.mesh);activeAliens.splice(i,1);if(gameState!=='playing')return;}}
   }
@@ -1293,7 +1280,6 @@ function showResultModal(reachedTarget) {
 
 // ================= LOADER SEMUA ASET DARI FOLDER =================
 function loadAllAssetsFromFolders() {
-  // 1. BACKGROUNDS (sesuai nama file: level 1..level 5)
   const bgLoads=[
     {bases:bgExactBases('level 1'),key:'level1',label:'Level 1'},
     {bases:bgExactBases('level 2'),key:'level2',label:'Level 2'},
@@ -1309,64 +1295,51 @@ function loadAllAssetsFromFolders() {
       else if(item.key==='level3')bgLevel3Tex=tex;
       else if(item.key==='level4')bgLevel4Tex=tex;
       else if(item.key==='level5')bgLevel5Tex=tex;
-      console.log('✅ BG dimuat:', item.label);
       if(levelConfigs[level]&&levelConfigs[level].useBgTex===item.key)applyLevelBackground();
-    },()=>console.warn('⚠️ BG tidak ditemukan:', item.label, item.bases));
+    },()=>console.warn('⚠️ BG tidak ditemukan:', item.label));
   });
 
-  // 2. PLANET / METEOR (cari di folder background & root Assets)
-  loadSmartImageCandidates(bgBases('aset planet merah 1'),(img)=>{moonRedTex=makeTextureFromImage(img,false);console.log('✅ Planet Merah 1');});
-  loadSmartImageCandidates(bgBases('aset planet merah 2'),(img)=>{meteorRedTex=makeTextureFromImage(img,false);console.log('✅ Planet Merah 2');});
-  loadSmartImageCandidates(bgBases('aset planet es 1'),(img)=>{moonIceTex=makeTextureFromImage(img,false);console.log('✅ Planet Es 1');});
-  loadSmartImageCandidates(bgBases('aset planet es 2'),(img)=>{meteorIceTex=makeTextureFromImage(img,false);console.log('✅ Planet Es 2');});
+  loadSmartImageCandidates(bgBases('aset planet merah 1'),(img)=>{moonRedTex=makeTextureFromImage(img,false);});
+  loadSmartImageCandidates(bgBases('aset planet merah 2'),(img)=>{meteorRedTex=makeTextureFromImage(img,false);});
+  loadSmartImageCandidates(bgBases('aset planet es 1'),(img)=>{moonIceTex=makeTextureFromImage(img,false);});
+  loadSmartImageCandidates(bgBases('aset planet es 2'),(img)=>{meteorIceTex=makeTextureFromImage(img,false);});
 
-  // 2b. UFO LEVEL 3: gambarnya dari aset temanmu di folder "aset pesawat ufo"
-  // UFO 1 = ufo3.jpeg, UFO 2 = ufo2.jpeg (ufo.jpeg dipakai sebagai UFO dekorasi Lv5)
-  loadSmartImageCandidates([DIR_UFO+'ufo3',ASSETS_ROOT+'ufo3'],(img)=>{ufo1Tex=createUfoTextureFromImage(img);console.log('✅ UFO 1 Lv3 (ufo3.jpeg)');});
-  loadSmartImageCandidates([DIR_UFO+'ufo2',ASSETS_ROOT+'ufo2'],(img)=>{ufo2Tex=createUfoTextureFromImage(img);console.log('✅ UFO 2 Lv3 (ufo2.jpeg)');});
-  // UFO dekorasi Lv5 dari aset temanmu yang sebelumnya belum dipakai: ufo.jpeg
-  loadSmartImageCandidates([DIR_UFO+'ufo',ASSETS_ROOT+'ufo'],(img)=>{ufoLv5Tex=createUfoTextureFromImage(img);ufoLv5Aspect=ufoTexAspect;console.log('✅ UFO Lv5 (ufo.jpeg)');});
+  loadSmartImageCandidates([DIR_UFO+'ufo3',ASSETS_ROOT+'ufo3'],(img)=>{ufo1Tex=createUfoTextureFromImage(img);});
+  loadSmartImageCandidates([DIR_UFO+'ufo2',ASSETS_ROOT+'ufo2'],(img)=>{ufo2Tex=createUfoTextureFromImage(img);});
+  loadSmartImageCandidates([DIR_UFO+'ufo',ASSETS_ROOT+'ufo'],(img)=>{ufoLv5Tex=createUfoTextureFromImage(img);ufoLv5Aspect=ufoTexAspect;});
 
-  // 2c. ALIEN LEVEL 4: sprite dari aset temanmu di folder "aset alien"
-  // (alien.jpeg, alien2.jpeg, alien3.jpeg ungu + bogel.jpeg hijau)
   ['alien','alien2','alien3','bogel'].forEach(name=>{
     loadSmartImageCandidates([DIR_ALIEN+name,ASSETS_ROOT+name],(img)=>{
       const sp=createAlienSpriteTexture(img);sp.name=name;alienSpritesLv4.push(sp);
-      console.log('✅ Alien Lv4:',name+'.jpeg');
     },()=>console.warn('❌ Alien Lv4 tidak ditemukan:',name));
   });
 
-  // 3. KARAKTER
   Object.keys(CHARACTERS).forEach(id=>{
     loadSmartImageCandidates(CHARACTERS[id].bases,(img)=>{
       const cleaned=cropAndCleanSprite(img);
       setCharPreview(id,cleaned?cleaned.toDataURL('image/png'):drawFallbackFor(id));
-      console.log('✅ Karakter dimuat:',id);
     },()=>{
       setCharPreview(id,drawFallbackFor(id));
-      console.warn('❌ Karakter tidak ditemukan:',id);
     });
   });
 
-  // 4. NYAWA (3 HATI) -> HUD
   loadSmartImageCandidates([DIR_CHAR+'nyawa',ASSETS_ROOT+'nyawa'],(img)=>{
     const sliced=sliceSingleHeartFromImage(img);
-    if(sliced){setHudHeartCanvas(sliced);console.log('✅ HUD Nyawa (3 hati) dimuat');}
-  },()=>console.warn('❌ File nyawa tidak ditemukan'));
+    if(sliced){setHudHeartCanvas(sliced);}
+  });
 
-  // 5. NYAWA TAMBAHAN (TETESAN MERAH) -> ITEM
   loadSmartImageCandidates([DIR_CHAR+'nyawa tambahan',ASSETS_ROOT+'nyawa tambahan'],(img)=>{
     const cleaned=cropAndCleanSprite(img);
-    if(cleaned){setExtraLifeCanvasFromImage(cleaned);console.log('✅ Item Nyawa Tambahan (tetesan) dimuat');}
+    if(cleaned){setExtraLifeCanvasFromImage(cleaned);}
     else setExtraLifeCanvasFromImage(createFallbackDropletCanvas());
   },()=>{
     setExtraLifeCanvasFromImage(createFallbackDropletCanvas());
-    console.warn('❌ File nyawa tambahan tidak ditemukan');
   });
 }
 
 // ================= BOOT =================
 window.addEventListener('DOMContentLoaded',()=>{
+  fitStage();
   initAllButtonSkins();
   document.querySelectorAll('.char-card').forEach(card=>{card.addEventListener('click',()=>selectCharacter(card.getAttribute('data-char')));});
   document.getElementById('btn-pause-hud').addEventListener('click',()=>{if(gameState==='playing')pauseGame();else if(gameState==='paused')resumeGame();});
