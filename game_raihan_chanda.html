@@ -7,6 +7,29 @@
 <style>
   html,body{width:100%;height:100%;margin:0;padding:0;overflow:hidden;background:#050514;touch-action:none;overscroll-behavior:none}
   *{box-sizing:border-box;user-select:none;-webkit-user-select:none}
+  :root{
+    /* Ukuran seragam untuk semua tombol aksi (gambar skin 320x140, rasio ~2.286) */
+    --btn-w:210px;
+    --btn-h:88px;
+    --btn-font:26px;
+    --btn-pad-x:14px;
+    --btn-cut:12px;
+    --btn-border:4px;
+    --btn-inner-border:7px;
+    --btn-gap:16px;
+    --btn-row-mt:12px;
+    --btn-hud-w:126px;
+    --btn-hud-h:54px;
+    /* Ukuran seragam kartu pilih karakter */
+    --card-w:132px;
+    --card-h:154px;
+    --card-gap:18px;
+    --card-pad:10px;
+    --card-radius:14px;
+    --card-border:2px;
+    --char-preview:92px;
+    --char-name-h:30px;
+  }
   body{color:#fff;font-family:'Segoe UI',Tahoma,Geneva,Verdana,sans-serif}
 
   #viewport-wrapper{
@@ -42,7 +65,7 @@
   #progress-bar{width:0%;height:100%;background:linear-gradient(90deg,#00f0ff,#39ff14,#ff00aa);box-shadow:0 0 12px #00f0ff;transition:width .12s linear}
   #progress-label{position:absolute;top:76px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:bold;color:#00f0ff;text-shadow:0 0 6px #000;z-index:5;white-space:nowrap}
   #model-status{position:absolute;top:82px;left:18px;background:rgba(10,25,20,.82);border:1px solid #39ff14;color:#39ff14;font-size:14px;font-weight:bold;padding:5px 12px;border-radius:12px;z-index:5;box-shadow:0 0 8px #39ff1466}
-  #btn-pause-hud{position:absolute;top:78px;right:18px;width:125px;height:52px;z-index:6;cursor:pointer;display:none}
+  #btn-pause-hud{position:absolute;top:78px;right:18px;width:var(--btn-hud-w);height:var(--btn-hud-h);z-index:6;display:none;--btn-font:16px;--btn-pad-x:6px;--btn-cut:7px;--btn-border:3px;--btn-inner-border:5px;letter-spacing:1.5px}
   #edu-bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(15,10,45,.88);border:1px solid #00f0ff88;padding:7px 18px;border-radius:16px;font-size:16px;color:#e0f7ff;z-index:5;pointer-events:none;white-space:nowrap;max-width:1200px;overflow:hidden;text-overflow:ellipsis}
   #edu-bar span.num{color:#ffd60a;font-weight:900;text-shadow:0 0 8px #ffd60a}
   #edu-bar span.spd{color:#00f0ff;font-weight:900;text-shadow:0 0 8px #00f0ff}
@@ -55,17 +78,47 @@
   .status-note{font-size:16px;font-weight:bold;margin-bottom:14px;padding:7px 16px;border-radius:12px}
   .status-note.pass{color:#39ff14;background:rgba(57,255,20,.12);border:1px solid #39ff14}
   .status-note.fail{color:#ff4d6d;background:rgba(255,77,109,.12);border:1px solid #ff4d6d}
-  .btn-row{display:flex;gap:14px;flex-wrap:wrap;justify-content:center;align-items:center;margin-top:8px}
-  button.btn{background-color:transparent!important;border:none!important;box-shadow:none!important;color:transparent!important;font-size:0!important;width:210px;height:92px;background-size:contain;background-repeat:no-repeat;background-position:center;padding:0;cursor:pointer;transition:transform .15s,filter .15s;outline:none}
-  button.btn:hover{transform:scale(1.07);filter:drop-shadow(0 0 10px #00f0ff)}
-  button.btn:active{transform:scale(.96)}
+  /* Baris tombol: selalu di tengah, jarak & wrap seragam */
+  .btn-row{display:flex;gap:var(--btn-gap);flex-wrap:wrap;justify-content:center;align-items:center;width:100%;max-width:760px;margin:var(--btn-row-mt) auto 0}
+  /* Semua tombol aksi memakai kotak, font, border, dan gaya pixel yang sama */
+  button.btn{
+    appearance:none;-webkit-appearance:none;
+    position:relative;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+    width:var(--btn-w);height:var(--btn-h);min-width:var(--btn-w);min-height:var(--btn-h);
+    margin:0;padding:0 var(--btn-pad-x);
+    font-family:'Courier New',Courier,monospace;font-size:var(--btn-font);font-weight:900;line-height:1;
+    letter-spacing:2px;text-transform:uppercase;text-align:center;white-space:nowrap;
+    color:#eaffff;text-shadow:0 2px 0 #06356f;
+    background:linear-gradient(180deg,#33f2d8 0,#24c9ea 22%,#1686d8 47%,#0c5fc0 76%,#0a3f8f 100%);
+    border:none!important;border-radius:0;outline:none;
+    box-shadow:
+      inset 0 0 0 var(--btn-border) #17145a,
+      inset 0 0 0 var(--btn-inner-border) #35f5dd,
+      inset 0 -9px 0 rgba(4,35,98,.45),
+      inset 0 7px 0 rgba(255,255,255,.12);
+    clip-path:polygon(var(--btn-cut) 0,calc(100% - var(--btn-cut)) 0,100% var(--btn-cut),100% calc(100% - var(--btn-cut)),calc(100% - var(--btn-cut)) 100%,var(--btn-cut) 100%,0 calc(100% - var(--btn-cut)),0 var(--btn-cut));
+    cursor:pointer;-webkit-tap-highlight-color:transparent;
+    transition:transform .15s ease,filter .15s ease;
+  }
+  button.btn:hover{transform:translateY(-2px);filter:brightness(1.12)}
+  button.btn:active{transform:translateY(2px);filter:brightness(.95)}
+  button.btn:focus-visible{filter:brightness(1.22)}
   .banner-img{width:340px;height:100px;background-size:contain;background-repeat:no-repeat;background-position:center;margin-bottom:6px}
-  #char-picker{display:flex;gap:18px;justify-content:center;align-items:center;margin:8px 0 10px}
-  .char-card{width:118px;height:136px;border-radius:12px;border:2px solid #7b2cbf;background:rgba(20,12,55,.9);display:flex;flex-direction:column;align-items:center;justify-content:center;cursor:pointer;padding:6px;transition:transform .15s,border-color .15s,box-shadow .15s}
-  .char-card:hover{transform:scale(1.05)}
+  /* Kartu pilih karakter: 3 kotak identik, isi terpusat & proporsional */
+  #char-picker{display:flex;gap:var(--card-gap);justify-content:center;align-items:stretch;flex-wrap:nowrap;margin:10px auto 10px}
+  .char-card{
+    flex:0 0 var(--card-w);width:var(--card-w);height:var(--card-h);min-width:var(--card-w);min-height:var(--card-h);
+    padding:var(--card-pad);border-radius:var(--card-radius);border:var(--card-border) solid #7b2cbf;
+    background:rgba(20,12,55,.9);
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:8px;
+    cursor:pointer;transition:transform .15s ease,border-color .15s ease,box-shadow .15s ease,background .15s ease;
+    -webkit-tap-highlight-color:transparent;
+  }
+  .char-card:hover{transform:translateY(-3px)}
+  .char-card:focus-visible{outline:2px solid #00f0ff;outline-offset:3px}
   .char-card.selected{border-color:#39ff14;box-shadow:0 0 14px #39ff14;background:rgba(25,55,35,.92)}
-  .char-preview{width:86px;height:86px;background-size:contain;background-repeat:no-repeat;background-position:center;image-rendering:pixelated}
-  .char-name{font-size:12px;font-weight:bold;color:#e0f7ff;margin-top:5px;text-align:center}
+  .char-preview{width:var(--char-preview);height:var(--char-preview);flex:0 0 var(--char-preview);margin:0 auto;background-size:contain;background-repeat:no-repeat;background-position:center;image-rendering:pixelated}
+  .char-name{width:100%;height:var(--char-name-h);display:flex;align-items:center;justify-content:center;margin:0;font-size:13px;line-height:1.1;font-weight:bold;color:#e0f7ff;text-align:center;white-space:nowrap}
   #upload-status{font-size:12px;color:#39ff14;margin-bottom:6px;min-height:16px;text-shadow:0 0 6px #39ff14}
 </style>
 </head>
@@ -101,7 +154,7 @@
         <div class="char-card" data-char="white"><div class="char-preview" id="prev-white"></div><div class="char-name">Astronot Putih</div></div>
       </div>
       <div id="upload-status">Aset dibaca otomatis dari folder Assets/ • Esc/P: Pause</div>
-      <div class="btn-row" style="margin-bottom:8px"><button class="btn" data-skin="PLAY" onclick="startGame(0)"></button></div>
+      <div class="btn-row"><button class="btn" data-skin="PLAY" onclick="startGame(0)"></button></div>
     </div>
 
     <div id="pause-screen" class="overlay hidden">
@@ -344,8 +397,13 @@ function applySkinToElement(el,skinName) {
     BUTTON_SKINS[skinName]=fb;applyUrl(fb);
   });
 }
+function applyButtonSkin(el,skinName) {
+  const key=skinName==='LEVEL UP'?'LEVEL_UP':skinName;
+  el.textContent=SKIN_LABELS[key]||key;
+  el.classList.add('btn-pixel');
+}
 function initAllButtonSkins() {
-  document.querySelectorAll('[data-skin]').forEach(el=>{const s=el.getAttribute('data-skin');applySkinToElement(el,s==='LEVEL UP'?'LEVEL_UP':s);});
+  document.querySelectorAll('[data-skin]').forEach(el=>{applyButtonSkin(el,el.getAttribute('data-skin'));});
   document.querySelectorAll('[data-skin-banner]').forEach(el=>{applySkinToElement(el,el.getAttribute('data-skin-banner'));});
 }
 
@@ -1127,7 +1185,7 @@ function startGame(startLvl=0) {
   document.getElementById('result-screen').classList.add('hidden');
   document.getElementById('win-screen').classList.add('hidden');
   document.getElementById('pause-screen').classList.add('hidden');
-  document.getElementById('btn-pause-hud').style.display='block';
+  document.getElementById('btn-pause-hud').style.display='inline-flex';
   level=startLvl;playerState.hp=MAX_LIVES;gameState='playing';loadLevel(level);
 }
 function pauseGame() { if(gameState!=='playing')return;gameState='paused';pointerDown=false;SoundManager.pauseBgm();document.getElementById('pause-screen').classList.remove('hidden'); }
@@ -1438,13 +1496,13 @@ function showResultModal(reachedTarget) {
     statusEl.innerText=`❌ Koin masih di bawah target (${playerState.coins} / ${cfg.targetCoins} koin). Belum bisa lanjut.`;
   }
   buttonsEl.innerHTML='';
-  const btnRestart=document.createElement('button');btnRestart.className='btn';btnRestart.onclick=restartCurrentLevel;applySkinToElement(btnRestart,'RETRY');
+  const btnRestart=document.createElement('button');btnRestart.className='btn';btnRestart.onclick=restartCurrentLevel;applyButtonSkin(btnRestart,'RETRY');
   if(isPassed){
-    const btnHome=document.createElement('button');btnHome.className='btn';btnHome.onclick=goHome;applySkinToElement(btnHome,'HOME');
-    const btnContinue=document.createElement('button');btnContinue.className='btn';btnContinue.onclick=nextLevel;applySkinToElement(btnContinue,'CONTINUE');
+    const btnHome=document.createElement('button');btnHome.className='btn';btnHome.onclick=goHome;applyButtonSkin(btnHome,'HOME');
+    const btnContinue=document.createElement('button');btnContinue.className='btn';btnContinue.onclick=nextLevel;applyButtonSkin(btnContinue,'CONTINUE');
     buttonsEl.appendChild(btnRestart);buttonsEl.appendChild(btnHome);buttonsEl.appendChild(btnContinue);
   }else{
-    const btnLeave=document.createElement('button');btnLeave.className='btn';btnLeave.onclick=goHome;applySkinToElement(btnLeave,'LEAVE');
+    const btnLeave=document.createElement('button');btnLeave.className='btn';btnLeave.onclick=goHome;applyButtonSkin(btnLeave,'LEAVE');
     buttonsEl.appendChild(btnRestart);buttonsEl.appendChild(btnLeave);
   }
   document.getElementById('result-screen').classList.remove('hidden');
