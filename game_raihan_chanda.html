@@ -186,7 +186,30 @@ const AUDIO_SRC = {
   naikLevel: DIR_AUDIO + 'naik level.mpeg'
 };
 const AUDIO_VOLUME = { bgm:0.35, klik:0.55, koin:0.60, damage:0.70, naikLevel:0.75 };
-const AUDIO_POOL_SIZE = { klik:3, koin:5, damage:2, naikLevel:1 };
+const AUDIO_POOL_SIZE = { klik:3, damage:2, naikLevel:1 };
+const COIN_SFX_MAX_MS = 900;
+
+// Objek audio koin khusus: dibuat sekali di luar game loop, tidak di-loop, dan tidak overlap.
+const coinAudio = new Audio(encodeURI(AUDIO_SRC.koin));
+coinAudio.preload = 'auto';
+coinAudio.loop = false;
+coinAudio.volume = AUDIO_VOLUME.koin;
+let coinSfxStopTimer = null;
+
+function playCoinSfx() {
+  if (coinSfxStopTimer) { clearTimeout(coinSfxStopTimer); coinSfxStopTimer = null; }
+  try { coinAudio.pause(); } catch (e) {}
+  try { coinAudio.currentTime = 0; } catch (e) {}
+  try {
+    const p = coinAudio.play();
+    if (p && p.catch) p.catch(() => {});
+  } catch (e) {}
+  // File audio koin berdurasi ~5 detik: batasi agar suara berhenti setelah efek koin selesai.
+  coinSfxStopTimer = setTimeout(() => {
+    coinSfxStopTimer = null;
+    try { coinAudio.pause(); coinAudio.currentTime = 0; } catch (e) {}
+  }, COIN_SFX_MAX_MS);
+}
 
 const SoundManager = (() => {
   const pools = {};
@@ -214,6 +237,7 @@ const SoundManager = (() => {
   }
 
   function play(name) {
+    if (name === 'koin') { playCoinSfx(); return; }
     if (!initialized) init();
     const pool = pools[name];
     if (!pool) return;
@@ -1314,11 +1338,17 @@ function updateGame(dt) {
     }
   }
   for(let i=activeCoins.length-1;i>=0;i--){
-    const c=activeCoins[i];c.mesh.rotation.y+=0.07;
+    const c=activeCoins[i];
+    if(c.collected){scene.remove(c.mesh);activeCoins.splice(i,1);continue;}
+    c.mesh.rotation.y+=0.07;
     if(c.y<camera.position.y-8){scene.remove(c.mesh);activeCoins.splice(i,1);continue;}
     if(Math.abs(playerState.x-c.x)<0.95&&Math.abs(playerVisualY-c.y)<0.92){
-      playerState.coins++;updateHUD();updateEduBar();SoundManager.play('koin');
-      scene.remove(c.mesh);activeCoins.splice(i,1);
+      // Tandai & hapus koin dulu sebelum memutar audio supaya hanya terpicu sekali.
+      c.collected=true;
+      scene.remove(c.mesh);
+      activeCoins.splice(i,1);
+      playerState.coins++;updateHUD();updateEduBar();
+      playCoinSfx();
       if(playerState.coins>=cfg.targetCoins){showResultModal(true);return;}
     }
   }
