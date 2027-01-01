@@ -91,9 +91,9 @@
       <p class="desc">
         Pilih astronot favoritmu, terbang ke atas, kumpulkan koin emas, <b>ambil nyawa tambahan</b> & hindari rintangan! Nyawa maks: <b>5</b><br>
         <b>Target Koin 5 Level:</b>
-        1️⃣ Planet Merah: <b>50</b> &nbsp;|&nbsp; 2️⃣ Planet Es: <b>75</b> &nbsp;|&nbsp;
-        3️⃣ Planet Badai Merah: <b>100</b> &nbsp;|&nbsp; 4️⃣ Planet Kristal Es: <b>130</b> &nbsp;|&nbsp;
-        5️⃣ Stasiun Luar Angkasa: <b>160</b>
+        1️⃣ Planet Merah: <b>50</b> &nbsp;|&nbsp; 2️⃣ Planet Biru: <b>75</b> &nbsp;|&nbsp;
+        3️⃣ Planet Kuning: <b>100</b> &nbsp;|&nbsp; 4️⃣ Planet Pink: <b>130</b> &nbsp;|&nbsp;
+        5️⃣ Final Bos: <b>160</b>
       </p>
       <div id="char-picker">
         <div class="char-card selected" data-char="blue"><div class="char-preview" id="prev-blue"></div><div class="char-name">Astronot Biru</div></div>
@@ -127,7 +127,7 @@
     <div id="win-screen" class="overlay hidden">
       <div class="banner-img" data-skin-banner="COMPLETE"></div>
       <h1>🏆 MISI SELESAI!</h1>
-      <p class="desc">Hebat! Kapten Bima berhasil menaklukkan 5 level: <b>Planet Merah (50)</b>, <b>Planet Es (75)</b>, <b>Planet Badai Merah (100)</b>, <b>Planet Kristal Es (130)</b>, dan <b>Stasiun Luar Angkasa (160)</b>!</p>
+      <p class="desc">Hebat! Kapten Bima berhasil menaklukkan 5 level: <b>Planet Merah (50)</b>, <b>Planet Biru (75)</b>, <b>Planet Kuning (100)</b>, <b>Planet Pink (130)</b>, dan <b>Final Bos (160)</b>!</p>
       <div class="btn-row">
         <button class="btn" data-skin="DONE" onclick="goHome()"></button>
         <button class="btn" data-skin="GO" onclick="startGame(0)"></button>
@@ -995,10 +995,10 @@ let gameState='menu';
 let level=0;
 const levelConfigs=[
   {name:'Planet Merah',targetCoins:50,bgColor:0x1d062e,fogColor:0x260722,planetColor:0xff4d6d,startSpeed:3.6,maxSpeed:8.5,useBgTex:'level1',theme:'merah'},
-  {name:'Planet Es',targetCoins:75,bgColor:0x051633,fogColor:0x072042,planetColor:0x00f5d4,startSpeed:3.9,maxSpeed:9.2,useBgTex:'level2',theme:'es'},
-  {name:'Planet Badai Merah',targetCoins:100,bgColor:0x2b2608,fogColor:0x3a3010,planetColor:0xffcc00,startSpeed:4.2,maxSpeed:10.0,useBgTex:'level3',theme:'merah'},
-  {name:'Planet Kristal Es',targetCoins:130,bgColor:0x330a2e,fogColor:0x450d3d,planetColor:0xff66cc,startSpeed:4.5,maxSpeed:10.8,useBgTex:'level4',theme:'es'},
-  {name:'Stasiun Luar Angkasa',targetCoins:160,bgColor:0x050a24,fogColor:0x0a1030,planetColor:0x39ff14,startSpeed:4.6,maxSpeed:11.0,useBgTex:'level5',theme:'merah'}
+  {name:'Planet Biru',targetCoins:75,bgColor:0x051633,fogColor:0x072042,planetColor:0x00f5d4,startSpeed:3.9,maxSpeed:9.2,useBgTex:'level2',theme:'es'},
+  {name:'Planet Kuning',targetCoins:100,bgColor:0x2b2608,fogColor:0x3a3010,planetColor:0xffcc00,startSpeed:4.2,maxSpeed:10.0,useBgTex:'level3',theme:'merah'},
+  {name:'Planet Pink',targetCoins:130,bgColor:0x330a2e,fogColor:0x450d3d,planetColor:0xff66cc,startSpeed:4.5,maxSpeed:10.8,useBgTex:'level4',theme:'es'},
+  {name:'Final Bos',targetCoins:160,bgColor:0x050a24,fogColor:0x0a1030,planetColor:0x39ff14,startSpeed:4.6,maxSpeed:11.0,useBgTex:'level5',theme:'merah'}
 ];
 
 const playerState={x:0,targetX:0,offsetY:0,targetOffsetY:0,hp:MAX_LIVES,invuln:0,flightY:0,currentSpeed:3.6,elapsedTime:0,coins:0};
