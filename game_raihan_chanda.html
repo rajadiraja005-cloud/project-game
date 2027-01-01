@@ -146,6 +146,7 @@ const DIR_CHAR = ASSETS_ROOT + 'aset karakter/';
 const DIR_BTN = ASSETS_ROOT + 'aset tombol/';
 const DIR_UFO = ASSETS_ROOT + 'aset pesawat ufo/';
 const DIR_ALIEN = ASSETS_ROOT + 'aset alien/';
+const DIR_COMET = ASSETS_ROOT + 'aset komet/';
 const EXTS = ['', '.png', '.PNG', '.jpg', '.JPG', '.jpeg', '.JPEG', '.webp', '.WEBP'];
 
 function bgBases(name) {
@@ -398,6 +399,7 @@ let moonRedTex=null,meteorRedTex=null,moonIceTex=null,meteorIceTex=null;
 let ufo1Tex=null,ufo2Tex=null;
 const alienSpritesLv4=[];
 let ufoLv5Tex=null,ufoLv5Aspect=1.86;
+let cometTex=null,cometAspect=0.966;
 
 function makeTextureFromImage(img,isBg=false) {
   const tex=new THREE.Texture(img);
@@ -636,7 +638,7 @@ function selectCharacter(charId) {
 }
 
 // ================= OBJEK GAME =================
-const activeCoins=[],activeMoons=[],activeMeteors=[],activeAliens=[],activeExtraLives=[],activeUfos=[];
+const activeCoins=[],activeMoons=[],activeMeteors=[],activeAliens=[],activeExtraLives=[],activeUfos=[],activeComets=[];
 
 function createCoinMesh() {
   const c=document.createElement('canvas');c.width=128;c.height=128;
@@ -680,6 +682,58 @@ function createMeteorMesh() {
   }
   const mat=new THREE.MeshStandardMaterial({color:isIce?0x55ccff:0xff6b35,emissive:isIce?0x0088cc:0xff2a00,emissiveIntensity:1.0,roughness:0.55});
   return new THREE.Mesh(new THREE.DodecahedronGeometry(0.52,0),mat);
+}
+// ================= KOMET LEVEL 3 =================
+function createCometTextureFromImage(img) {
+  const cv=document.createElement('canvas');cv.width=img.width;cv.height=img.height;
+  cv.getContext('2d').drawImage(img,0,0);
+  cometAspect=img.width/img.height;
+  const tex=new THREE.CanvasTexture(cv);
+  tex.encoding=THREE.sRGBEncoding;tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.needsUpdate=true;
+  return tex;
+}
+function createCometMesh(height) {
+  const width=height*cometAspect;
+  const mat=new THREE.MeshBasicMaterial({map:cometTex||null,transparent:true,opacity:cometTex?1:0,alphaTest:0.05,side:THREE.DoubleSide,depthWrite:false});
+  const mesh=new THREE.Mesh(new THREE.PlaneGeometry(width,height),mat);
+  mesh.userData.w=width;mesh.userData.h=height;
+  return mesh;
+}
+let cometSpawnTimer=2.5;
+function spawnLevel3Comet() {
+  const H=1.28+Math.random()*0.48;
+  const mesh=createCometMesh(H);
+  const W=mesh.userData.w;
+  const startX=5.0+Math.random()*2.8;
+  const startY=camera.position.y+6.8+Math.random()*1.3;
+  mesh.position.set(startX,startY,0.28);scene.add(mesh);
+  const diff=Math.min(1,playerState.coins/levelConfigs[2].targetCoins);
+  const speedMul=0.95+diff*0.35;
+  const vx=-(2.35+Math.random()*0.75)*speedMul;
+  // Gerak vertikal relatif terhadap kamera supaya lintasan miring tetap konsisten.
+  const vy=playerState.currentSpeed-(4.0+Math.random()*0.7)*speedMul;
+  activeComets.push({
+    mesh:mesh,x:startX,y:startY,vx:vx,vy:vy,age:0,
+    r:H*0.24, hitOffX:-W*0.15, hitOffY:-H*0.18
+  });
+}
+function updateLevel3Comets(dt) {
+  if(level!==2)return;
+  cometSpawnTimer-=dt;
+  if(cometSpawnTimer<=0){
+    if(activeComets.length<3)spawnLevel3Comet();
+    const diff=Math.min(1,playerState.coins/levelConfigs[2].targetCoins);
+    cometSpawnTimer=3.7-diff*1.2+Math.random()*1.1;
+  }
+  for(let i=activeComets.length-1;i>=0;i--){
+    const co=activeComets[i];
+    if(cometTex&&co.mesh.material.map!==cometTex){co.mesh.material.map=cometTex;co.mesh.material.opacity=1;co.mesh.material.needsUpdate=true;}
+    co.age+=dt;co.x+=co.vx*dt;co.y+=co.vy*dt;
+    co.mesh.position.set(co.x,co.y,0.28);
+    if(co.age>12||co.y<camera.position.y-9.5||co.x<-9.5){
+      scene.remove(co.mesh);activeComets.splice(i,1);
+    }
+  }
 }
 function createProceduralAlienMesh() {
   const isIce=levelConfigs[level].theme==='es';
@@ -807,7 +861,7 @@ function spawnUfoBolt(u) {
 }
 function bossShotClear() {
   const pvY=camera.position.y+PLAYER_BASE_OFFSET_Y+playerState.offsetY;
-  const threats=[...activeMoons,...activeMeteors,...activeAliens,...activeUfoBolts];
+  const threats=[...activeMoons,...activeMeteors,...activeAliens,...activeUfoBolts,...activeComets];
   for(const o of threats){
     if(Math.abs(o.x-playerState.x)<2.6&&o.y>pvY-0.5&&o.y<pvY+4.5)return false;
   }
@@ -1035,11 +1089,11 @@ window.addEventListener('pointerup',()=>pointerDown=false);
 window.addEventListener('pointercancel',()=>pointerDown=false);
 
 function clearObjects() {
-  [...activeCoins,...activeMoons,...activeMeteors,...activeAliens,...activeExtraLives,...activeUfos,...activePatrolAliens,...activeUfoLv5,...activeBgAsteroids,...activeGiantAlienLv5,...activeUfoBolts].forEach(o=>{if(o.mesh&&o.mesh.parent)scene.remove(o.mesh);});
+  [...activeCoins,...activeMoons,...activeMeteors,...activeAliens,...activeExtraLives,...activeUfos,...activeComets,...activePatrolAliens,...activeUfoLv5,...activeBgAsteroids,...activeGiantAlienLv5,...activeUfoBolts].forEach(o=>{if(o.mesh&&o.mesh.parent)scene.remove(o.mesh);});
   activePatrolAliens.forEach(a=>{if(a.glowMesh&&a.glowMesh.parent)scene.remove(a.glowMesh);});
   activeGiantAlienLv5.forEach(a=>{if(a.glowMesh&&a.glowMesh.parent)scene.remove(a.glowMesh);if(a.handGlowMesh&&a.handGlowMesh.parent)scene.remove(a.handGlowMesh);});
   activeUfoLv5.forEach(u=>{if(u.glowMesh&&u.glowMesh.parent)scene.remove(u.glowMesh);});
-  activeCoins.length=0;activeMoons.length=0;activeMeteors.length=0;activeAliens.length=0;activeExtraLives.length=0;activeUfos.length=0;activePatrolAliens.length=0;activeUfoLv5.length=0;activeBgAsteroids.length=0;activeGiantAlienLv5.length=0;activeUfoBolts.length=0;
+  activeCoins.length=0;activeMoons.length=0;activeMeteors.length=0;activeAliens.length=0;activeExtraLives.length=0;activeUfos.length=0;activeComets.length=0;activePatrolAliens.length=0;activeUfoLv5.length=0;activeBgAsteroids.length=0;activeGiantAlienLv5.length=0;activeUfoBolts.length=0;
   clearFlameSparks();
   if(backdropPlanet&&backdropPlanet.parent)scene.remove(backdropPlanet);
 }
@@ -1082,7 +1136,7 @@ function loadLevel(lvl) {
   playerState.x=0;playerState.targetX=0;playerState.offsetY=0;playerState.targetOffsetY=0;
   playerState.flightY=0;playerState.elapsedTime=0;playerState.currentSpeed=cfg.startSpeed;
   playerState.invuln=90;playerState.coins=0;
-  nextSpawnY=10.5;meteorSpawnTimer=5.0;extraLifeSpawnTimer=7.0;
+  nextSpawnY=10.5;meteorSpawnTimer=5.0;extraLifeSpawnTimer=7.0;cometSpawnTimer=2.5;
   camera.position.set(0,4.2,10.4);camera.lookAt(0,4.2,0);
   playerGroup.position.set(0,4.2+PLAYER_BASE_OFFSET_Y,0);
 
@@ -1245,6 +1299,7 @@ function updateGame(dt) {
   starField.position.y=(playerState.flightY*0.45)%12;
   spawnUpcomingObjects();
   updateLevel3Ufos(dt);
+  updateLevel3Comets(dt);
   updateLevel4PatrolAliens(dt);
   updateLevel5Decor(dt);
 
@@ -1295,6 +1350,14 @@ function updateGame(dt) {
     const al=activeAliens[i];al.x+=al.vx*dt;al.mesh.position.x=al.x;al.mesh.scale.x=al.vx>0?1:-1;
     if(al.y<camera.position.y-9||Math.abs(al.x)>9.8){scene.remove(al.mesh);activeAliens.splice(i,1);continue;}
     if(playerState.invuln<=0){const d=Math.hypot(playerState.x-al.x,playerVisualY-al.y);if(d<0.72+al.r-0.32){onPlayerHit();scene.remove(al.mesh);activeAliens.splice(i,1);if(gameState!=='playing')return;}}
+  }
+  for(let i=activeComets.length-1;i>=0;i--){
+    const co=activeComets[i];
+    if(playerState.invuln<=0){
+      const hx=co.x+co.hitOffX, hy=co.y+co.hitOffY;
+      const d=Math.hypot(playerState.x-hx,playerVisualY-hy);
+      if(d<0.72+co.r-0.32){onPlayerHit();scene.remove(co.mesh);activeComets.splice(i,1);if(gameState!=='playing')return;}
+    }
   }
   updateHUD();
 }
@@ -1386,6 +1449,10 @@ function loadAllAssetsFromFolders() {
   loadSmartImageCandidates([DIR_UFO+'ufo3',ASSETS_ROOT+'ufo3'],(img)=>{ufo1Tex=createUfoTextureFromImage(img);});
   loadSmartImageCandidates([DIR_UFO+'ufo2',ASSETS_ROOT+'ufo2'],(img)=>{ufo2Tex=createUfoTextureFromImage(img);});
   loadSmartImageCandidates([DIR_UFO+'ufo',ASSETS_ROOT+'ufo'],(img)=>{ufoLv5Tex=createUfoTextureFromImage(img);ufoLv5Aspect=ufoTexAspect;});
+
+  loadSmartImageCandidates([DIR_COMET+'komet',ASSETS_ROOT+'komet'],(img)=>{
+    cometTex=createCometTextureFromImage(img);
+  },()=>console.warn('⚠️ Komet Lv3 tidak ditemukan'));
 
   ['alien','alien2','alien3','bogel'].forEach(name=>{
     loadSmartImageCandidates([DIR_ALIEN+name,ASSETS_ROOT+name],(img)=>{
