@@ -175,6 +175,79 @@ function loadSmartImageCandidates(baseList, onSuccess, onFail) {
   tryNextBase();
 }
 
+// ================= AUDIO (SFX & BGM) =================
+const DIR_AUDIO = ASSETS_ROOT + 'audio efek/';
+const AUDIO_SRC = {
+  bgm: DIR_AUDIO + 'audio latar .mpeg',
+  klik: DIR_AUDIO + 'efek klik.mpeg',
+  koin: DIR_AUDIO + 'ambil koin.mpeg',
+  damage: DIR_AUDIO + 'kena damage.mpeg',
+  naikLevel: DIR_AUDIO + 'naik level.mpeg'
+};
+const AUDIO_VOLUME = { bgm:0.35, klik:0.55, koin:0.60, damage:0.70, naikLevel:0.75 };
+const AUDIO_POOL_SIZE = { klik:3, koin:5, damage:2, naikLevel:1 };
+
+const SoundManager = (() => {
+  const pools = {};
+  let bgm = null;
+  let initialized = false;
+
+  function srcUrl(name) { return encodeURI(AUDIO_SRC[name]); }
+
+  function makeAudio(name, loop) {
+    const a = new Audio(srcUrl(name));
+    a.preload = 'auto';
+    a.volume = AUDIO_VOLUME[name];
+    a.loop = loop;
+    return a;
+  }
+
+  function init() {
+    if (initialized) return;
+    initialized = true;
+    bgm = makeAudio('bgm', true);
+    Object.keys(AUDIO_POOL_SIZE).forEach(name => {
+      const list = [];
+      for (let i = 0; i < AUDIO_POOL_SIZE[name]; i++) list.push(makeAudio(name, false));
+      pools[name] = { list, idx: 0 };
+    });
+  }
+
+  function play(name) {
+    if (!initialized) init();
+    const pool = pools[name];
+    if (!pool) return;
+    const a = pool.list[pool.idx];
+    pool.idx = (pool.idx + 1) % pool.list.length;
+    try {
+      a.currentTime = 0;
+      const p = a.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+
+  function playBgm() {
+    if (!initialized) init();
+    if (!bgm || !bgm.paused) return;
+    try {
+      const p = bgm.play();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  }
+
+  function pauseBgm() {
+    if (bgm && !bgm.paused) bgm.pause();
+  }
+
+  function stopBgm() {
+    if (!bgm) return;
+    bgm.pause();
+    try { bgm.currentTime = 0; } catch (e) {}
+  }
+
+  return { init, play, playBgm, pauseBgm, stopBgm };
+})();
+
 // ================= TOMBOL PIXEL-ART =================
 const BUTTON_SKINS = {};
 const SKIN_LABELS = { PLAY:'PLAY', LEAVE:'LEAVE', COMPLETE:'COMPLETE', LEVEL_UP:'LEVEL UP', PAUSE:'PAUSE', DONE:'DONE', RETRY:'RETRY', NEXT:'NEXT', CONTINUE:'CONTINUE', HOME:'HOME', GO:'GO!' };
@@ -976,10 +1049,10 @@ function startGame(startLvl=0) {
   document.getElementById('btn-pause-hud').style.display='block';
   level=startLvl;playerState.hp=MAX_LIVES;gameState='playing';loadLevel(level);
 }
-function pauseGame() { if(gameState!=='playing')return;gameState='paused';pointerDown=false;document.getElementById('pause-screen').classList.remove('hidden'); }
-function resumeGame() { if(gameState!=='paused')return;gameState='playing';document.getElementById('pause-screen').classList.add('hidden'); }
+function pauseGame() { if(gameState!=='playing')return;gameState='paused';pointerDown=false;SoundManager.pauseBgm();document.getElementById('pause-screen').classList.remove('hidden'); }
+function resumeGame() { if(gameState!=='paused')return;gameState='playing';SoundManager.playBgm();document.getElementById('pause-screen').classList.add('hidden'); }
 function goHome() {
-  clearObjects();gameState='menu';
+  clearObjects();gameState='menu';SoundManager.stopBgm();
   document.getElementById('btn-pause-hud').style.display='none';
   ['pause-screen','result-screen','win-screen'].forEach(id=>document.getElementById(id).classList.add('hidden'));
   document.getElementById('start-screen').classList.remove('hidden');
@@ -1025,6 +1098,7 @@ function loadLevel(lvl) {
 
   document.getElementById('level-name').innerText=`Misi: Lv ${lvl+1} - ${cfg.name} (Target ${cfg.targetCoins} Koin)`;
   updateHUD(true);updateEduBar();
+  SoundManager.playBgm();
 }
 
 function updateEduBar() {
@@ -1185,7 +1259,7 @@ function updateGame(dt) {
     const c=activeCoins[i];c.mesh.rotation.y+=0.07;
     if(c.y<camera.position.y-8){scene.remove(c.mesh);activeCoins.splice(i,1);continue;}
     if(Math.abs(playerState.x-c.x)<0.95&&Math.abs(playerVisualY-c.y)<0.92){
-      playerState.coins++;updateHUD();updateEduBar();
+      playerState.coins++;updateHUD();updateEduBar();SoundManager.play('koin');
       scene.remove(c.mesh);activeCoins.splice(i,1);
       if(playerState.coins>=cfg.targetCoins){showResultModal(true);return;}
     }
@@ -1197,7 +1271,7 @@ function updateGame(dt) {
     const sc=1+Math.sin(el.phase*1.5)*0.07;el.mesh.scale.set(sc,sc,1);
     if(el.y<camera.position.y-8.5){scene.remove(el.mesh);activeExtraLives.splice(i,1);continue;}
     if(Math.abs(playerState.x-el.x)<0.95&&Math.abs(playerVisualY-(el.baseY+bob))<1.0){
-      scene.remove(el.mesh);activeExtraLives.splice(i,1);
+      scene.remove(el.mesh);activeExtraLives.splice(i,1);SoundManager.play('koin');
       if(playerState.hp<MAX_LIVES){playerState.hp++;updateHUD(true);showFloatingText(playerState.x,playerVisualY+1.2,'+1 NYAWA','#ff4d6d');}
       else{playerState.coins=Math.min(cfg.targetCoins,playerState.coins+10);updateHUD(true);updateEduBar();showFloatingText(playerState.x,playerVisualY+1.2,'NYAWA PENUH → +10 KOIN','#ffd60a');
         if(playerState.coins>=cfg.targetCoins){showResultModal(true);return;}}
@@ -1237,12 +1311,14 @@ function showFloatingText(x,y,text,color) {
     if(age>=life){scene.remove(sp);sp.material.dispose();tex.dispose();return true;}return false;}});
 }
 
-function onPlayerHit() { playerState.hp--;playerState.invuln=110;updateHUD(true);if(playerState.hp<=0)showResultModal(false); }
+function onPlayerHit() { playerState.hp--;playerState.invuln=110;SoundManager.play('damage');updateHUD(true);if(playerState.hp<=0)showResultModal(false); }
 
 function showResultModal(reachedTarget) {
   gameState='result';
   const cfg=levelConfigs[level];
   const isPassed=playerState.coins>=cfg.targetCoins||reachedTarget;
+  SoundManager.pauseBgm();
+  if(isPassed)SoundManager.play('naikLevel');
   const bannerEl=document.getElementById('result-banner');
   const titleEl=document.getElementById('result-title');
   const ruleEl=document.getElementById('result-rule');
@@ -1340,6 +1416,11 @@ function loadAllAssetsFromFolders() {
 // ================= BOOT =================
 window.addEventListener('DOMContentLoaded',()=>{
   fitStage();
+  SoundManager.init();
+  document.addEventListener('click',e=>{
+    const target=e.target.closest('button, .btn, .char-card');
+    if(target)SoundManager.play('klik');
+  },true);
   initAllButtonSkins();
   document.querySelectorAll('.char-card').forEach(card=>{card.addEventListener('click',()=>selectCharacter(card.getAttribute('data-char')));});
   document.getElementById('btn-pause-hud').addEventListener('click',()=>{if(gameState==='playing')pauseGame();else if(gameState==='paused')resumeGame();});
