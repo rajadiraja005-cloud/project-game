@@ -486,9 +486,10 @@ let cometTex=null,cometAspect=0.966;
 function makeTextureFromImage(img,isBg=false) {
   const tex=new THREE.Texture(img);
   tex.encoding=THREE.sRGBEncoding;tex.needsUpdate=true;
-  if(isBg){tex.wrapS=THREE.ClampToEdgeWrapping;tex.wrapT=THREE.ClampToEdgeWrapping;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;return tex;}
+  if(isBg){tex.wrapS=THREE.ClampToEdgeWrapping;tex.wrapT=THREE.ClampToEdgeWrapping;tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.generateMipmaps=false;return tex;}
   const size=256,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
   canvas.width=size;canvas.height=size;
+  ctx.imageSmoothingEnabled=false;
   const sc=Math.min(size/img.width,size/img.height),w=img.width*sc,h=img.height*sc;
   ctx.drawImage(img,(size-w)/2,(size-h)/2,w,h);
   const id=ctx.getImageData(0,0,size,size),d=id.data;
@@ -501,7 +502,7 @@ function makeTextureFromImage(img,isBg=false) {
     ctx.putImageData(id,0,0);
   }
   const out=new THREE.CanvasTexture(canvas);
-  out.encoding=THREE.sRGBEncoding;out.needsUpdate=true;return out;
+  out.encoding=THREE.sRGBEncoding;out.minFilter=THREE.NearestFilter;out.magFilter=THREE.NearestFilter;out.needsUpdate=true;return out;
 }
 function createProceduralBgTexture(mode) {
   const cv=document.createElement('canvas');cv.width=1280;cv.height=720;
@@ -1511,11 +1512,11 @@ function showResultModal(reachedTarget) {
 // ================= LOADER SEMUA ASET DARI FOLDER =================
 function loadAllAssetsFromFolders() {
   const bgLoads=[
-    {bases:bgExactBases('level 1'),key:'level1',label:'Level 1'},
-    {bases:bgExactBases('level 2'),key:'level2',label:'Level 2'},
-    {bases:bgExactBases('level 3'),key:'level3',label:'Level 3'},
-    {bases:bgExactBases('level 4'),key:'level4',label:'Level 4'},
-    {bases:bgExactBases('level 5'),key:'level5',label:'Level 5'}
+    {bases:[...bgExactBases('level 1'), ...bgExactBases('level-1'), ...bgExactBases('level1')], key:'level1', label:'Level 1'},
+    {bases:[...bgExactBases('level 2'), ...bgExactBases('level-2'), ...bgExactBases('level2')], key:'level2', label:'Level 2'},
+    {bases:[...bgExactBases('level 3'), ...bgExactBases('level-3'), ...bgExactBases('level3')], key:'level3', label:'Level 3'},
+    {bases:[...bgExactBases('level 4'), ...bgExactBases('level-4'), ...bgExactBases('level4')], key:'level4', label:'Level 4'},
+    {bases:[...bgExactBases('level 5'), ...bgExactBases('level-5'), ...bgExactBases('level5')], key:'level5', label:'Level 5'}
   ];
   bgLoads.forEach(item=>{
     loadSmartImageCandidates(item.bases,(img)=>{
@@ -1529,10 +1530,10 @@ function loadAllAssetsFromFolders() {
     },()=>console.warn('⚠️ BG tidak ditemukan:', item.label));
   });
 
-  loadSmartImageCandidates(bgBases('aset planet merah 1'),(img)=>{moonRedTex=makeTextureFromImage(img,false);});
-  loadSmartImageCandidates(bgBases('aset planet merah 2'),(img)=>{meteorRedTex=makeTextureFromImage(img,false);});
-  loadSmartImageCandidates(bgBases('aset planet es 1'),(img)=>{moonIceTex=makeTextureFromImage(img,false);});
-  loadSmartImageCandidates(bgBases('aset planet es 2'),(img)=>{meteorIceTex=makeTextureFromImage(img,false);});
+  loadSmartImageCandidates([...bgBases('aset planet merah 1'), ...bgBases('planet level 1'), ...bgBases('planet merah 1'), ...bgBases('planet-merah-1')],(img)=>{moonRedTex=makeTextureFromImage(img,false);});
+  loadSmartImageCandidates([...bgBases('aset planet merah 2'), ...bgBases('meteor'), ...bgBases('meteor merah'), ...bgBases('planet merah 2')],(img)=>{meteorRedTex=makeTextureFromImage(img,false);});
+  loadSmartImageCandidates([...bgBases('aset planet es 1'), ...bgBases('planet level 2'), ...bgBases('planet es 1'), ...bgBases('planet-es-1')],(img)=>{moonIceTex=makeTextureFromImage(img,false);});
+  loadSmartImageCandidates([...bgBases('aset planet es 2'), ...bgBases('meteor es'), ...bgBases('meteor 2'), ...bgBases('planet es 2')],(img)=>{meteorIceTex=makeTextureFromImage(img,false);});
 
   loadSmartImageCandidates([DIR_UFO+'ufo3',ASSETS_ROOT+'ufo3'],(img)=>{ufo1Tex=createUfoTextureFromImage(img);});
   loadSmartImageCandidates([DIR_UFO+'ufo2',ASSETS_ROOT+'ufo2'],(img)=>{ufo2Tex=createUfoTextureFromImage(img);});
