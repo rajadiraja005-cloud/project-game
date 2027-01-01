@@ -206,10 +206,9 @@ const SoundManager = (() => {
     if (initialized) return;
     initialized = true;
     bgm = makeAudio('bgm', true);
+    // SFX sengaja dibuat saat benar-benar diputar agar tidak ada suara yang muncul duluan.
     Object.keys(AUDIO_POOL_SIZE).forEach(name => {
-      const list = [];
-      for (let i = 0; i < AUDIO_POOL_SIZE[name]; i++) list.push(makeAudio(name, false));
-      pools[name] = { list, idx: 0 };
+      pools[name] = { list: new Array(AUDIO_POOL_SIZE[name]).fill(null), idx: 0 };
     });
   }
 
@@ -217,10 +216,14 @@ const SoundManager = (() => {
     if (!initialized) init();
     const pool = pools[name];
     if (!pool) return;
-    const a = pool.list[pool.idx];
+    let a = pool.list[pool.idx];
+    if (!a) {
+      a = makeAudio(name, false);
+      pool.list[pool.idx] = a;
+    }
     pool.idx = (pool.idx + 1) % pool.list.length;
+    try { if (a.readyState > 0) a.currentTime = 0; } catch (e) {}
     try {
-      a.currentTime = 0;
       const p = a.play();
       if (p && p.catch) p.catch(() => {});
     } catch (e) {}
@@ -1271,7 +1274,7 @@ function updateGame(dt) {
     const sc=1+Math.sin(el.phase*1.5)*0.07;el.mesh.scale.set(sc,sc,1);
     if(el.y<camera.position.y-8.5){scene.remove(el.mesh);activeExtraLives.splice(i,1);continue;}
     if(Math.abs(playerState.x-el.x)<0.95&&Math.abs(playerVisualY-(el.baseY+bob))<1.0){
-      scene.remove(el.mesh);activeExtraLives.splice(i,1);SoundManager.play('koin');
+      scene.remove(el.mesh);activeExtraLives.splice(i,1);
       if(playerState.hp<MAX_LIVES){playerState.hp++;updateHUD(true);showFloatingText(playerState.x,playerVisualY+1.2,'+1 NYAWA','#ff4d6d');}
       else{playerState.coins=Math.min(cfg.targetCoins,playerState.coins+10);updateHUD(true);updateEduBar();showFloatingText(playerState.x,playerVisualY+1.2,'NYAWA PENUH → +10 KOIN','#ffd60a');
         if(playerState.coins>=cfg.targetCoins){showResultModal(true);return;}}
