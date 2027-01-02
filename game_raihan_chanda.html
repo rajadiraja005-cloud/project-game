@@ -471,7 +471,7 @@ scene.add(starField);
 
 // ================= STATE ASET =================
 let bgLevel1Tex=null,bgLevel2Tex=null,bgLevel3Tex=null,bgLevel4Tex=null,bgLevel5Tex=null;
-let moonRedTex=null,meteorRedTex=null,moonIceTex=null,meteorIceTex=null;
+let moonRedTex=null,meteorRedTex=null,moonIceTex=null,meteorIceTex=null,satelitTex=null;
 let ufo1Tex=null,ufo2Tex=null;
 const alienSpritesLv4=[];
 let ufoLv5Tex=null,ufoLv5Aspect=1.86;
@@ -766,6 +766,14 @@ function createMeteorMesh() {
   }
   const mat=new THREE.MeshStandardMaterial({color:isIce?0x55ccff:0xff6b35,emissive:isIce?0x0088cc:0xff2a00,emissiveIntensity:1.0,roughness:0.55});
   return new THREE.Mesh(new THREE.DodecahedronGeometry(0.52,0),mat);
+}
+function createSatelliteMesh() {
+  if(!satelitTex)return createMoonMesh();
+  const aspect=satelitTex.image.width/satelitTex.image.height;
+  const size=1.6;
+  const w=aspect>=1?size:size*aspect, h=aspect>=1?size/aspect:size;
+  const mat=new THREE.MeshStandardMaterial({map:satelitTex,emissiveMap:satelitTex,emissive:0x4466aa,emissiveIntensity:0.25,roughness:0.7,transparent:true,alphaTest:0.08,side:THREE.DoubleSide});
+  return new THREE.Mesh(new THREE.PlaneGeometry(w,h),mat);
 }
 // ================= KOMET LEVEL 3 =================
 function createCometTextureFromImage(img) {
@@ -1337,8 +1345,10 @@ function spawnUpcomingObjects() {
       ox=Math.max(-PLAY_HALF_WIDTH+0.5,Math.min(PLAY_HALF_WIDTH-0.5,ox));
       waveObstacles.push({x:ox,y:oy});
       const tr=Math.random();
-      const kind=level===3?(tr<0.70?'alien':'moon'):(tr<0.48?'moon':(tr<0.82?'meteor':'alien'));
-      if(kind==='moon'){const m=createMoonMesh();m.position.set(ox,oy,0);scene.add(m);activeMoons.push({mesh:m,x:ox,y:oy,r:0.74,rotSpd:0.015});}
+      const kind=level===2?(tr<0.18?'satelit':(tr<0.60?'moon':(tr<0.82?'meteor':'alien')))
+        :(level===3?(tr<0.70?'alien':'moon'):(tr<0.48?'moon':(tr<0.82?'meteor':'alien')));
+      if(kind==='satelit'){const m=createSatelliteMesh();m.position.set(ox,oy,0.25);scene.add(m);activeMoons.push({mesh:m,x:ox,y:oy,r:0.66,rotSpd:(Math.random()>0.5?1:-1)*0.018});}
+      else if(kind==='moon'){const m=createMoonMesh();m.position.set(ox,oy,0);scene.add(m);activeMoons.push({mesh:m,x:ox,y:oy,r:0.74,rotSpd:0.015});}
       else if(kind==='meteor'){const m=createMeteorMesh();m.position.set(ox,oy,0.3);scene.add(m);activeMeteors.push({mesh:m,x:ox,y:oy,r:0.58,vx:(Math.random()>0.5?1:-1)*(1.3+Math.random()*1.4)});}
       else{const alienR=level===3?0.92:0.46;const m=createAlienMesh();m.position.set(ox,oy,0.2);scene.add(m);activeAliens.push({mesh:m,x:ox,y:oy,r:alienR,vx:(Math.random()>0.5?1:-1)*(1.2+Math.random()*1.3)});}
     }
@@ -1547,6 +1557,15 @@ function loadAllAssetsFromFolders() {
   loadSmartImageCandidates([...bgBases('aset planet merah'),...bgBases('aset planet merah 1')],(img)=>{meteorRedTex=makeTextureFromImage(img,false);});
   loadSmartImageCandidates([...bgBases('aset planet biru'),...bgBases('aset planet es 1')],(img)=>{moonIceTex=makeTextureFromImage(img,false);refreshBackdropPlanet();});
   loadSmartImageCandidates([...bgBases('aset level 2'),...bgBases('aset planet es 2')],(img)=>{meteorIceTex=makeTextureFromImage(img,false);});
+  // Satelit rusak (rintangan khas Level 3)
+  loadSmartImageCandidates([...bgBases('aksesoris'),...bgBases('aset')],(img)=>{
+    const cv=cropAndCleanSprite(img);
+    if(cv){
+      const tex=new THREE.CanvasTexture(cv);
+      tex.encoding=THREE.sRGBEncoding;tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.needsUpdate=true;
+      satelitTex=tex;
+    }
+  });
 
   loadSmartImageCandidates([DIR_UFO+'ufo3',ASSETS_ROOT+'ufo3'],(img)=>{ufo1Tex=createUfoTextureFromImage(img);});
   loadSmartImageCandidates([DIR_UFO+'ufo2',ASSETS_ROOT+'ufo2'],(img)=>{ufo2Tex=createUfoTextureFromImage(img);});
