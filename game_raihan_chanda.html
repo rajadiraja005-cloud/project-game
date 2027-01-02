@@ -10,7 +10,7 @@
   :root{
     /* Ukuran seragam untuk semua tombol aksi (gambar skin 320x140, rasio ~2.286) */
     --btn-w:210px;
-    --btn-h:88px;
+    --btn-h:92px;
     --btn-font:26px;
     --btn-pad-x:14px;
     --btn-cut:12px;
@@ -19,7 +19,7 @@
     --btn-gap:16px;
     --btn-row-mt:12px;
     --btn-hud-w:126px;
-    --btn-hud-h:54px;
+    --btn-hud-h:55px;
     /* Ukuran seragam kartu pilih karakter */
     --card-w:132px;
     --card-h:154px;
@@ -65,7 +65,7 @@
   #progress-bar{width:0%;height:100%;background:linear-gradient(90deg,#00f0ff,#39ff14,#ff00aa);box-shadow:0 0 12px #00f0ff;transition:width .12s linear}
   #progress-label{position:absolute;top:76px;left:50%;transform:translateX(-50%);font-size:13px;font-weight:bold;color:#00f0ff;text-shadow:0 0 6px #000;z-index:5;white-space:nowrap}
   #model-status{position:absolute;top:82px;left:18px;background:rgba(10,25,20,.82);border:1px solid #39ff14;color:#39ff14;font-size:14px;font-weight:bold;padding:5px 12px;border-radius:12px;z-index:5;box-shadow:0 0 8px #39ff1466}
-  #btn-pause-hud{position:absolute;top:78px;right:18px;width:var(--btn-hud-w);height:var(--btn-hud-h);z-index:6;display:none;--btn-font:16px;--btn-pad-x:6px;--btn-cut:7px;--btn-border:3px;--btn-inner-border:5px;letter-spacing:1.5px}
+  #btn-pause-hud{position:absolute;top:78px;right:18px;width:var(--btn-hud-w);height:var(--btn-hud-h);z-index:6;display:none}
   #edu-bar{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);background:rgba(15,10,45,.88);border:1px solid #00f0ff88;padding:7px 18px;border-radius:16px;font-size:16px;color:#e0f7ff;z-index:5;pointer-events:none;white-space:nowrap;max-width:1200px;overflow:hidden;text-overflow:ellipsis}
   #edu-bar span.num{color:#ffd60a;font-weight:900;text-shadow:0 0 8px #ffd60a}
   #edu-bar span.spd{color:#00f0ff;font-weight:900;text-shadow:0 0 8px #00f0ff}
@@ -80,29 +80,22 @@
   .status-note.fail{color:#ff4d6d;background:rgba(255,77,109,.12);border:1px solid #ff4d6d}
   /* Baris tombol: selalu di tengah, jarak & wrap seragam */
   .btn-row{display:flex;gap:var(--btn-gap);flex-wrap:wrap;justify-content:center;align-items:center;width:100%;max-width:760px;margin:var(--btn-row-mt) auto 0}
-  /* Semua tombol aksi memakai kotak, font, border, dan gaya pixel yang sama */
+  /* Semua tombol aksi memakai gambar skin pixel dari Assets/aset tombol, ukuran seragam */
   button.btn{
     appearance:none;-webkit-appearance:none;
-    position:relative;flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;
+    position:relative;flex:0 0 auto;display:inline-block;
     width:var(--btn-w);height:var(--btn-h);min-width:var(--btn-w);min-height:var(--btn-h);
-    margin:0;padding:0 var(--btn-pad-x);
-    font-family:'Courier New',Courier,monospace;font-size:var(--btn-font);font-weight:900;line-height:1;
-    letter-spacing:2px;text-transform:uppercase;text-align:center;white-space:nowrap;
-    color:#eaffff;text-shadow:0 2px 0 #06356f;
-    background:linear-gradient(180deg,#33f2d8 0,#24c9ea 22%,#1686d8 47%,#0c5fc0 76%,#0a3f8f 100%);
-    border:none!important;border-radius:0;outline:none;
-    box-shadow:
-      inset 0 0 0 var(--btn-border) #17145a,
-      inset 0 0 0 var(--btn-inner-border) #35f5dd,
-      inset 0 -9px 0 rgba(4,35,98,.45),
-      inset 0 7px 0 rgba(255,255,255,.12);
-    clip-path:polygon(var(--btn-cut) 0,calc(100% - var(--btn-cut)) 0,100% var(--btn-cut),100% calc(100% - var(--btn-cut)),calc(100% - var(--btn-cut)) 100%,var(--btn-cut) 100%,0 calc(100% - var(--btn-cut)),0 var(--btn-cut));
-    cursor:pointer;-webkit-tap-highlight-color:transparent;
+    margin:0;padding:0;
+    background-color:transparent!important;border:none!important;box-shadow:none!important;
+    background-size:contain;background-repeat:no-repeat;background-position:center;
+    image-rendering:pixelated;
+    color:transparent!important;font-size:0!important;
+    outline:none;cursor:pointer;-webkit-tap-highlight-color:transparent;
     transition:transform .15s ease,filter .15s ease;
   }
-  button.btn:hover{transform:translateY(-2px);filter:brightness(1.12)}
-  button.btn:active{transform:translateY(2px);filter:brightness(.95)}
-  button.btn:focus-visible{filter:brightness(1.22)}
+  button.btn:hover{transform:translateY(-2px) scale(1.03);filter:drop-shadow(0 0 8px #00f0ff)}
+  button.btn:active{transform:translateY(1px) scale(.97);filter:brightness(.95)}
+  button.btn:focus-visible{filter:drop-shadow(0 0 12px #39ff14)}
   .banner-img{width:340px;height:100px;background-size:contain;background-repeat:no-repeat;background-position:center;margin-bottom:6px}
   /* Kartu pilih karakter: 3 kotak identik, isi terpusat & proporsional */
   #char-picker{display:flex;gap:var(--card-gap);justify-content:center;align-items:stretch;flex-wrap:nowrap;margin:10px auto 10px}
@@ -332,7 +325,7 @@ const SoundManager = (() => {
 // ================= TOMBOL PIXEL-ART =================
 const BUTTON_SKINS = {};
 const SKIN_LABELS = { PLAY:'PLAY', LEAVE:'LEAVE', COMPLETE:'COMPLETE', LEVEL_UP:'LEVEL UP', PAUSE:'PAUSE', DONE:'DONE', RETRY:'RETRY', NEXT:'NEXT', CONTINUE:'CONTINUE', HOME:'HOME', GO:'GO!' };
-const SKIN_BASENAMES = { PLAY:'play', LEAVE:'leave', COMPLETE:'complete', LEVEL_UP:'level up', PAUSE:'pause', DONE:'done', RETRY:'retry', NEXT:'next', CONTINUE:'continue', HOME:'home', GO:'go' };
+const SKIN_BASENAMES = { PLAY:'play', LEAVE:'leave', COMPLETE:'complate', LEVEL_UP:'level up', PAUSE:'pause', DONE:'done', RETRY:'retry', NEXT:'next', CONTINUE:'continue', HOME:'home', GO:'go' };
 const PIXEL_FONT = {'A':['01110','10001','10001','11111','10001','10001','10001'],'B':['11110','10001','10001','11110','10001','10001','11110'],'C':['01110','10001','10000','10000','10000','10001','01110'],'D':['11110','10001','10001','10001','10001','10001','11110'],'E':['11111','10000','10000','11110','10000','10000','11111'],'F':['11111','10000','10000','11110','10000','10000','10000'],'G':['01110','10001','10000','10111','10001','10001','01110'],'H':['10001','10001','10001','11111','10001','10001','10001'],'I':['11111','00100','00100','00100','00100','00100','11111'],'J':['00111','00010','00010','00010','00010','10010','01100'],'K':['10001','10010','10100','11000','10100','10010','10001'],'L':['10000','10000','10000','10000','10000','10000','11111'],'M':['10001','11011','10101','10101','10001','10001','10001'],'N':['10001','11001','10101','10011','10001','10001','10001'],'O':['01110','10001','10001','10001','10001','10001','01110'],'P':['11110','10001','10001','11110','10000','10000','10000'],'Q':['01110','10001','10001','10001','10101','10010','01101'],'R':['11110','10001','10001','11110','10100','10010','10001'],'S':['01111','10000','10000','01110','00001','00001','11110'],'T':['11111','00100','00100','00100','00100','00100','00100'],'U':['10001','10001','10001','10001','10001','10001','01110'],'V':['10001','10001','10001','10001','10001','01010','00100'],'W':['10001','10001','10001','10101','10101','11011','10001'],'X':['10001','10001','01010','00100','01010','10001','10001'],'Y':['10001','10001','01010','00100','00100','00100','00100'],'Z':['11111','00001','00010','00100','01000','10000','11111'],'!':['00100','00100','00100','00100','00100','00000','00100'],' ':['00000','00000','00000','00000','00000','00000','00000']};
 
 function drawFallbackPixelButton(text) {
@@ -399,8 +392,9 @@ function applySkinToElement(el,skinName) {
 }
 function applyButtonSkin(el,skinName) {
   const key=skinName==='LEVEL UP'?'LEVEL_UP':skinName;
-  el.textContent=SKIN_LABELS[key]||key;
+  el.setAttribute('aria-label',SKIN_LABELS[key]||key);
   el.classList.add('btn-pixel');
+  applySkinToElement(el,key);
 }
 function initAllButtonSkins() {
   document.querySelectorAll('[data-skin]').forEach(el=>{applyButtonSkin(el,el.getAttribute('data-skin'));});
@@ -489,19 +483,27 @@ function makeTextureFromImage(img,isBg=false) {
   if(isBg){tex.wrapS=THREE.ClampToEdgeWrapping;tex.wrapT=THREE.ClampToEdgeWrapping;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;return tex;}
   const size=256,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
   canvas.width=size;canvas.height=size;
+  // Isi kanvas dengan warna sudut gambar asli agar baris pinggir yang tak tertutup
+  // (saat aspect ratio tidak kuadrat) tidak dianggap transparan oleh flood fill.
+  const probe=document.createElement('canvas');probe.width=1;probe.height=1;
+  const pctx=probe.getContext('2d');pctx.drawImage(img,0,0,1,1,0,0,1,1);
+  const bg=pctx.getImageData(0,0,1,1).data;
+  ctx.fillStyle=`rgb(${bg[0]},${bg[1]},${bg[2]})`;ctx.fillRect(0,0,size,size);
+  ctx.imageSmoothingEnabled=false;
   const sc=Math.min(size/img.width,size/img.height),w=img.width*sc,h=img.height*sc;
   ctx.drawImage(img,(size-w)/2,(size-h)/2,w,h);
+  // Hapus background putih ATAU hitam yang menyambung ke tepi gambar (flood fill)
+  floodFillRemoveBg(ctx,size,size);
+  // Lembutkan sisa pixel tepi putih hasil kompresi JPEG agar tidak ada halo
   const id=ctx.getImageData(0,0,size,size),d=id.data;
-  const cA=[d[3],d[(size-1)*4+3],d[(size*(size-1))*4+3]];
-  if(!cA.some(a=>a<20)){
+  if(bg[0]>200&&bg[1]>200&&bg[2]>200){
     for(let i=0;i<d.length;i+=4){const r=d[i],g=d[i+1],b=d[i+2],minC=Math.min(r,g,b),maxC=Math.max(r,g,b);
-      if(minC>215&&(maxC-minC)<25)d[i+3]=0;
-      else if(minC>190&&(maxC-minC)<30)d[i+3]=Math.round(d[i+3]*Math.max(0,(235-minC)/45));
+      if(minC>200&&(maxC-minC)<35)d[i+3]=Math.round(d[i+3]*Math.max(0,(235-minC)/35));
     }
     ctx.putImageData(id,0,0);
   }
   const out=new THREE.CanvasTexture(canvas);
-  out.encoding=THREE.sRGBEncoding;out.needsUpdate=true;return out;
+  out.encoding=THREE.sRGBEncoding;out.minFilter=THREE.NearestFilter;out.magFilter=THREE.NearestFilter;out.needsUpdate=true;return out;
 }
 function createProceduralBgTexture(mode) {
   const cv=document.createElement('canvas');cv.width=1280;cv.height=720;
@@ -1239,6 +1241,17 @@ function loadLevel(lvl) {
   updateHUD(true);updateEduBar();
   SoundManager.playBgm();
 }
+function refreshBackdropPlanet() {
+  if(gameState!=='playing'||!backdropPlanet||!backdropPlanet.material)return;
+  const cfg=levelConfigs[level],isIce=cfg.theme==='es';
+  const tex=isIce?(moonIceTex||moonRedTex):moonRedTex;
+  if(!tex)return;
+  backdropPlanet.material.map=tex;
+  backdropPlanet.material.emissiveMap=tex;
+  backdropPlanet.material.emissive.setHex(isIce?0x2299cc:0xaa2222);
+  backdropPlanet.material.emissiveIntensity=0.45;
+  backdropPlanet.material.needsUpdate=true;
+}
 
 function updateEduBar() {
   const cfg=levelConfigs[level],rem=Math.max(0,cfg.targetCoins-playerState.coins);
@@ -1529,10 +1542,11 @@ function loadAllAssetsFromFolders() {
     },()=>console.warn('⚠️ BG tidak ditemukan:', item.label));
   });
 
-  loadSmartImageCandidates(bgBases('aset planet merah 1'),(img)=>{moonRedTex=makeTextureFromImage(img,false);});
-  loadSmartImageCandidates(bgBases('aset planet merah 2'),(img)=>{meteorRedTex=makeTextureFromImage(img,false);});
-  loadSmartImageCandidates(bgBases('aset planet es 1'),(img)=>{moonIceTex=makeTextureFromImage(img,false);});
-  loadSmartImageCandidates(bgBases('aset planet es 2'),(img)=>{meteorIceTex=makeTextureFromImage(img,false);});
+  // Planet & meteor pixel baru (nama lama tetap jadi fallback bila ada)
+  loadSmartImageCandidates([...bgBases('aset level 1'),...bgBases('aset planet merah 2')],(img)=>{moonRedTex=makeTextureFromImage(img,false);refreshBackdropPlanet();});
+  loadSmartImageCandidates([...bgBases('aset planet merah'),...bgBases('aset planet merah 1')],(img)=>{meteorRedTex=makeTextureFromImage(img,false);});
+  loadSmartImageCandidates([...bgBases('aset planet biru'),...bgBases('aset planet es 1')],(img)=>{moonIceTex=makeTextureFromImage(img,false);refreshBackdropPlanet();});
+  loadSmartImageCandidates([...bgBases('aset level 2'),...bgBases('aset planet es 2')],(img)=>{meteorIceTex=makeTextureFromImage(img,false);});
 
   loadSmartImageCandidates([DIR_UFO+'ufo3',ASSETS_ROOT+'ufo3'],(img)=>{ufo1Tex=createUfoTextureFromImage(img);});
   loadSmartImageCandidates([DIR_UFO+'ufo2',ASSETS_ROOT+'ufo2'],(img)=>{ufo2Tex=createUfoTextureFromImage(img);});
