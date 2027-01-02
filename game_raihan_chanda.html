@@ -480,7 +480,7 @@ let cometTex=null,cometAspect=0.966;
 function makeTextureFromImage(img,isBg=false) {
   const tex=new THREE.Texture(img);
   tex.encoding=THREE.sRGBEncoding;tex.needsUpdate=true;
-  if(isBg){tex.wrapS=THREE.ClampToEdgeWrapping;tex.wrapT=THREE.ClampToEdgeWrapping;tex.minFilter=THREE.LinearFilter;tex.magFilter=THREE.LinearFilter;return tex;}
+  if(isBg){tex.wrapS=THREE.ClampToEdgeWrapping;tex.wrapT=THREE.ClampToEdgeWrapping;tex.minFilter=THREE.NearestFilter;tex.magFilter=THREE.NearestFilter;tex.generateMipmaps=false;return tex;}
   const size=256,canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
   canvas.width=size;canvas.height=size;
   // Isi kanvas dengan warna sudut gambar asli agar baris pinggir yang tak tertutup
@@ -1524,11 +1524,11 @@ function showResultModal(reachedTarget) {
 // ================= LOADER SEMUA ASET DARI FOLDER =================
 function loadAllAssetsFromFolders() {
   const bgLoads=[
-    {bases:bgExactBases('level 1'),key:'level1',label:'Level 1'},
-    {bases:bgExactBases('level 2'),key:'level2',label:'Level 2'},
-    {bases:bgExactBases('level 3'),key:'level3',label:'Level 3'},
-    {bases:bgExactBases('level 4'),key:'level4',label:'Level 4'},
-    {bases:bgExactBases('level 5'),key:'level5',label:'Level 5'}
+    {bases:[...bgExactBases('level 1'), ...bgExactBases('level-1'), ...bgExactBases('level1')], key:'level1', label:'Level 1'},
+    {bases:[...bgExactBases('level 2'), ...bgExactBases('level-2'), ...bgExactBases('level2')], key:'level2', label:'Level 2'},
+    {bases:[...bgExactBases('level 3'), ...bgExactBases('level-3'), ...bgExactBases('level3')], key:'level3', label:'Level 3'},
+    {bases:[...bgExactBases('level 4'), ...bgExactBases('level-4'), ...bgExactBases('level4')], key:'level4', label:'Level 4'},
+    {bases:[...bgExactBases('level 5'), ...bgExactBases('level-5'), ...bgExactBases('level5')], key:'level5', label:'Level 5'}
   ];
   bgLoads.forEach(item=>{
     loadSmartImageCandidates(item.bases,(img)=>{
